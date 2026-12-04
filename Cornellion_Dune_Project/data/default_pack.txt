@@ -4,7 +4,15 @@
 # Counts are a simulated crowd of 300 answers per question: how many of 300
 # Cornell students we expect to give each answer. They were drafted with AI
 # assistance and reviewed by hand; adjust them as the team collects real
-# answers. Lower count = rarer answer = more points.
+# answers. Lower count = rarer answer = more points. Questions with extra
+# answers added later (library, college, buildings, dorms) total a little
+# over 300; that is fine, because rarity is a share of each question's total.
+#
+# Names were checked against Cornell's own pages in Dec 2026: the Dining Rooms
+# list (scl.cornell.edu), the Libraries list (library.cornell.edu), Colleges
+# and Schools (cornell.edu/academics), and the residence hall pages
+# (scl.cornell.edu). Official spellings that the matcher cannot read (accents,
+# special letters) are kept as nicknames so typing them still works.
 
 pack: Cornell Basics
 
@@ -18,11 +26,11 @@ answer: Becker House Dining | 28 | Becker, Becker House
 answer: Cook House Dining | 24 | Cook, Cook House
 answer: Rose House Dining | 22 | Rose, Rose House
 answer: Keeton House Dining | 18 | Keeton, Keeton House
-answer: Bethe House Dining | 14 | Bethe, Bethe House, Jansen's, Jansens
+answer: Bethe House Dining | 14 | Bethe, Bethe House, Jansen's, Jansens, Jansen's Dining Room, Hans Bethe House
 answer: 104West! | 10 | 104 West, 104West, 104 West!
 
 question: engineering-quad
-prompt: Name a building on the Engineering Quad
+prompt: Name a Cornell Engineering building
 answer: Duffield Hall | 70 | Duffield
 answer: Upson Hall | 52 | Upson
 answer: Phillips Hall | 44 | Phillips
@@ -34,6 +42,7 @@ answer: Kimball Hall | 12 | Kimball
 answer: Thurston Hall | 10 | Thurston
 answer: Snee Hall | 8 | Snee
 answer: Bard Hall | 6 | Bard
+answer: Grumman Hall | 6 | Grumman
 
 question: tradition
 prompt: Name a Cornell tradition
@@ -51,22 +60,28 @@ answer: Olin Library | 90 | Olin Lib
 answer: Uris Library | 64 | Uris
 answer: Mann Library | 50 | Mann
 answer: A.D. White Library | 20 | AD White, A.D. White, Harry Potter Library
-answer: Kroch Library | 22 | Kroch
+answer: Kroch Library | 22 | Kroch, Kroch Asia Collections, Carl A. Kroch Library
 answer: Law Library | 18 | Cornell Law Library
 answer: Catherwood Library | 14 | Catherwood, ILR Library
 answer: Mathematics Library | 12 | Math Library, Malott Library
-answer: Fine Arts Library | 10 | Rand Hall Library
-answer: Nestle Library | 8 | Nestle, Hotel Library
-answer: Africana Library | 6 | Africana
+answer: Fine Arts Library | 10 | Mui Ho Fine Arts Library, Mui Ho, Rand Hall Library
+answer: Nestle Library | 8 | Nestle, Nestlé Library, Nestlé, Hotel Library
+answer: Engineering Library | 16 | Engineering Lib
+answer: Management Library | 10 | Johnson Library, Sage Hall Library
+answer: Cox Library of Music and Dance | 8 | Cox Library, Music Library, Cox Music Library
+answer: Clark Physical Sciences Library | 8 | Clark Library, Physical Sciences Library, PSL
+answer: Flower-Sprecher Veterinary Library | 8 | Flower Sprecher, Vet Library, Veterinary Library
+answer: Africana Library | 6 | Africana, Clarke Africana Library
 
 question: college
 prompt: Name one of Cornell's undergraduate colleges or schools
-answer: College of Engineering | 66 | Engineering, Engineering School
+answer: College of Engineering | 66 | Engineering, Engineering School, Duffield College of Engineering, Cornell Engineering
 answer: College of Arts and Sciences | 60 | Arts and Sciences, Arts & Sciences, A&S, Arts
 answer: College of Agriculture and Life Sciences | 52 | CALS, Agriculture and Life Sciences
 answer: Nolan School of Hotel Administration | 34 | Hotel School, Hotelie School, Nolan
 answer: School of Industrial and Labor Relations | 28 | ILR, Industrial and Labor Relations
 answer: College of Human Ecology | 22 | Human Ecology, HumEc
+answer: SC Johnson College of Business | 8 | SC Johnson, Johnson College of Business, College of Business, Cornell Business
 answer: Dyson School | 18 | Dyson, Dyson School of Applied Economics and Management
 answer: College of Architecture, Art, and Planning | 10 | AAP, Architecture Art and Planning
 answer: Brooks School of Public Policy | 6 | Brooks, Brooks School, Public Policy
@@ -78,12 +93,14 @@ answer: Toni Morrison Hall | 52 | Toni Morrison, Morrison Hall
 answer: Balch Hall | 36 | Balch
 answer: Mary Donlon Hall | 34 | Donlon, Donlon Hall
 answer: Clara Dickson Hall | 30 | Dickson, Dickson Hall
-answer: Court-Kay-Bauer Hall | 28 | CKB, Court Kay Bauer, Court Hall
+answer: Court-Kay-Bauer Hall | 28 | CKB, Court Kay Bauer, Court-Kay-Bauer, Court Hall
 answer: Mews Hall | 24 | Mews
 answer: Risley Residential College | 22 | Risley Hall
-answer: High Rise 5 | 20 | HR5, High Rise Five
-answer: Ganedagonh Hall | 16 | Ganedagonh
+answer: High Rise 5 | 20 | HR5, High Rise Five, High-Rise 5
+answer: Ganedago Hall | 16 | Ganedago, Ganędagǫ: Hall, Ganędagǫ:
 answer: Barbara McClintock Hall | 14 | McClintock, McClintock Hall
 answer: Hu Shih Hall | 12 | Hu Shih
-answer: Low Rise 7 | 8 | LR7, Low Rise Seven
+answer: Ruth Bader Ginsburg Hall | 14 | RBG, RBG Hall, Ginsburg, Ginsburg Hall
+answer: Low Rise 6 | 6 | LR6, Low Rise Six, Low-Rise 6
+answer: Low Rise 7 | 8 | LR7, Low Rise Seven, Low-Rise 7
 answer: Jameson Hall | 4 | Jameson

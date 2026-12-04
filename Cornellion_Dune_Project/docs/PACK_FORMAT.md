@@ -6,6 +6,12 @@ Owner: Gavin (gl568). Parser: `lib/pack.ml`. Default pack:
 A pack is a plain text file. Each line is either blank, a comment, or one
 `key: value` directive. Leading and trailing spaces are ignored.
 
+To play your own pack, choose **3) Question bank → 2) Custom bank** in the
+game and type the file's path (relative paths are relative to the folder you
+ran the game from). A game asks up to 5 of the pack's questions. If the file
+has a problem, the game prints the line number and reason and keeps the
+current pack. Try `data/example_custom_pack.txt` from `Cornellion_Dune_Project/`.
+
 ```
 # Lines starting with # are comments.
 pack: Cornell Basics
