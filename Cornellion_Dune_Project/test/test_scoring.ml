@@ -1,4 +1,4 @@
-(** OUnit tests for [Scoring] and [Profile].
+(** OUnit tests for [Scoring], [Profile], and [Slope_view].
 
     {2 Ownership}
     - Primary: Colin (czt4)
@@ -14,25 +14,25 @@ open Scoring
 (** {1 Fixtures} *)
 
 (* A made-up crowd of 200 students answering "Name a Cornell dining hall". The
-   counts sit exactly on, or just under, each cutoff:
-   - Okenshields 60/200 = 30.0%  -> exactly 30%, Common
-   - RPCC        59/200 = 29.5%  -> just under 30%, Uncommon
-   - Appel       31/200 = 15.5%  -> Uncommon
-   - Morrison    20/200 = 10.0%  -> exactly 10%, Uncommon
-   - Becker      19/200 =  9.5%  -> just under 10%, Rare
-   - Bethe        6/200 =  3.0%  -> exactly 3%, Rare
-   - Keeton       5/200 =  2.5%  -> just under 3%, Deep_cut
+   counts sit exactly on, or just under, each cutoff (15%, 8%, 4%):
+   - Appel       95/200 = 47.5%  -> well above 15%, Common
+   - Okenshields 30/200 = 15.0%  -> exactly 15%, Common
+   - RPCC        29/200 = 14.5%  -> just under 15%, Uncommon
+   - Morrison    16/200 =  8.0%  -> exactly 8%, Uncommon
+   - Becker      15/200 =  7.5%  -> just under 8%, Rare
+   - Bethe        8/200 =  4.0%  -> exactly 4%, Rare
+   - Keeton       7/200 =  3.5%  -> just under 4%, Deep_cut
    - 104West!     0/200          -> nobody said it, Legend
-   Total: 60 + 59 + 31 + 20 + 19 + 6 + 5 + 0 = 200. *)
+   Total: 95 + 30 + 29 + 16 + 15 + 8 + 7 + 0 = 200. *)
 let dining =
   [
-    { canonical = "Okenshields"; count = 60; gem = false };
-    { canonical = "RPCC"; count = 59; gem = false };
-    { canonical = "Appel"; count = 31; gem = false };
-    { canonical = "Morrison"; count = 20; gem = false };
-    { canonical = "Becker"; count = 19; gem = false };
-    { canonical = "Bethe"; count = 6; gem = false };
-    { canonical = "Keeton"; count = 5; gem = false };
+    { canonical = "Okenshields"; count = 30; gem = false };
+    { canonical = "RPCC"; count = 29; gem = false };
+    { canonical = "Appel"; count = 95; gem = false };
+    { canonical = "Morrison"; count = 16; gem = false };
+    { canonical = "Becker"; count = 15; gem = false };
+    { canonical = "Bethe"; count = 8; gem = false };
+    { canonical = "Keeton"; count = 7; gem = false };
     { canonical = "104West!"; count = 0; gem = false };
   ]
 
@@ -99,7 +99,7 @@ let boundary_tests =
   >::: [
          assert_tier "Okenshields" Common;
          assert_tier "RPCC" Uncommon;
-         assert_tier "Appel" Uncommon;
+         assert_tier "Appel" Common;
          assert_tier "Morrison" Uncommon;
          assert_tier "Becker" Rare;
          assert_tier "Bethe" Rare;
@@ -133,10 +133,10 @@ let scoring_tests =
            assert_equal 10 (pts "Okenshields");
            assert_equal 85 (pts "Keeton");
            assert_equal 100 (pts "104West!") );
-         (* 60 / 200 * 100 = 30.0 percent, shown for display only *)
+         (* 30 / 200 * 100 = 15.0 percent, shown for display only *)
          ( "percent" >:: fun _ ->
            match score_answer rated "Okenshields" with
-           | Some s -> assert_equal ~printer:string_of_float 30.0 s.percent
+           | Some s -> assert_equal ~printer:string_of_float 15.0 s.percent
            | None -> assert_failure "missing Okenshields" );
          (* an answer that isn't in the prompt is a miss *)
          ( "unknown answer" >:: fun _ ->
@@ -179,7 +179,7 @@ let scoring_tests =
            assert_equal [ (Legend, 0); (Common, 10) ]
              (List.map (fun s -> (s.tier, s.times_given)) r) );
          (* the rarest three: 104West! (100 pts), Keeton (85), then the two
-            Rare answers tie at 60 and Bethe (6 people) beats Becker (19) *)
+            Rare answers tie at 60 and Bethe (8 people) beats Becker (15) *)
          ( "rarest" >:: fun _ ->
            assert_equal
              ~printer:(String.concat ", ")
@@ -218,6 +218,80 @@ let game_tests =
              (b [ legend; legend; deep ]);
            assert_equal ~printer:Fun.id "Ezra" (b [ legend; legend; legend ]);
            assert_equal ~printer:Fun.id "None" (b []) );
+       ]
+
+(** {1 Scoring the real default pack} *)
+
+(** [rate_question q] scores question [q] from the default pack, the same way
+    [Session] does: name, crowd count, and gem flag for each answer. *)
+let rate_question (q : Pack.question) =
+  rate_prompt
+    (List.map
+       (fun (a : Pack.answer) ->
+         { canonical = a.canonical; count = a.count; gem = a.gem })
+       q.answers)
+
+(** [default_tier id name] is the tier of answer [name] to question [id] in the
+    default pack. *)
+let default_tier id name =
+  match Pack.find (Pack.default ()) id with
+  | None -> failwith ("no question " ^ id)
+  | Some q -> (
+      match score_answer (rate_question q) name with
+      | Some s -> s.tier
+      | None -> failwith ("no answer " ^ name))
+
+let default_pack_tests =
+  "default pack"
+  >::: [
+         (* if the cutoffs stop fitting the pack's counts, some tier goes
+            unused (with the old 30% cutoff, only Slope Day was a Tourist) *)
+         ( "every tier is reachable" >:: fun _ ->
+           let tiers =
+             List.concat_map
+               (fun q -> List.map (fun s -> s.tier) (rate_question q))
+               (Pack.questions (Pack.default ()))
+           in
+           List.iter
+             (fun t ->
+               assert_bool
+                 (string_of_tier t ^ " should appear in the default pack")
+                 (List.mem t tiers))
+             all_tiers );
+         (* every count is at least 1, so Ezra only comes from the gem, and
+            each question marks exactly one gem *)
+         ( "one Ezra per question" >:: fun _ ->
+           List.iter
+             (fun (q : Pack.question) ->
+               let ezras =
+                 List.filter (fun s -> s.tier = Legend) (rate_question q)
+               in
+               assert_equal ~msg:q.id ~printer:string_of_int 1
+                 (List.length ezras))
+             (Pack.questions (Pack.default ())) );
+         (* the obvious answers are cheap:
+            Okenshields 62/300 = 20.7% and Slope Day 120/300 = 40%, both at
+            least 15% *)
+         ( "obvious answers are Tourist" >:: fun _ ->
+           assert_equal ~printer:string_of_tier Common
+             (default_tier "dining-hall" "Okenshields");
+           assert_equal ~printer:string_of_tier Common
+             (default_tier "tradition" "Slope Day") );
+         (* rare answers pay off:
+            104West! 10/300 = 3.3%, Bard Hall 6/306 = 2.0%, and Jameson Hall
+            4/320 = 1.25%, all under 4% *)
+         ( "rare answers are Grad Student" >:: fun _ ->
+           assert_equal ~printer:string_of_tier Deep_cut
+             (default_tier "dining-hall" "104West!");
+           assert_equal ~printer:string_of_tier Deep_cut
+             (default_tier "engineering-quad" "Bard Hall");
+           assert_equal ~printer:string_of_tier Deep_cut
+             (default_tier "north-campus-dorm" "Jameson Hall") );
+         (* Risley Dining Room is 30/300 = 10%, which alone would be Freshman,
+            but the pack marks it as the gem, so it is Ezra *)
+         ( "gem beats its count" >:: fun _ ->
+           assert_equal ~printer:string_of_tier Legend
+             (default_tier "dining-hall" "Risley Dining Room") );
        ]
 
 (** {1 Profile} *)
@@ -318,7 +392,69 @@ let profile_tests =
            | None -> assert_failure "no note" );
        ]
 
+(** {1 Slope view} *)
+
+let view_tests =
+  "slope view"
+  >::: [
+         (* 8 steps, so rows 0..7: 1500 of 3000 m is 1500 * 7 / 3000 = 3 *)
+         ( "bear row" >:: fun _ ->
+           let row d = Slope_view.bear_row ~depth:d ~max_depth:3000 in
+           assert_equal 0 (row 0);
+           assert_equal 0 (row (-50));
+           assert_equal 3 (row 1500);
+           assert_equal 7 (row 3000);
+           assert_equal 7 (row 9999);
+           assert_equal 0 (Slope_view.bear_row ~depth:100 ~max_depth:0) );
+         (* lines 0 and 1 are the tower, so step 3 is line 5 *)
+         ( "slope picture" >:: fun _ ->
+           let lines =
+             String.split_on_char '\n'
+               (Slope_view.render_slope ~depth:1500 ~max_depth:3000)
+           in
+           assert_equal 11 (List.length lines);
+           assert_bool "bear on step 3"
+             (has_substr (List.nth lines 5) "@(o.o)@  1500 m");
+           assert_bool "only one bear"
+             (List.length (List.filter (fun l -> has_substr l "@(o.o)@") lines)
+             = 1) );
+         (* every popup line ends at column 72 *)
+         ( "popup right edge" >:: fun _ ->
+           let lines =
+             String.split_on_char '\n' (Slope_view.render_popup Profile.Gem_hunter)
+           in
+           assert_equal 5 (List.length lines);
+           List.iter (fun l -> assert_equal 72 (String.length l)) lines;
+           assert_bool "name" (has_substr (List.nth lines 2) "Gem Hunter") );
+         (* a box wider than [width] starts at column 0 *)
+         ( "popup too wide" >:: fun _ ->
+           let s = Slope_view.render_popup ~width:10 Profile.Gem_hunter in
+           assert_equal '+' s.[0] );
+         (* Common, miss, Rare, Legend: one each, 170 points, 1700 m, average
+            170 / 4 = 42.5 so Freshman, best answer the Legend *)
+         ( "breakdown" >:: fun _ ->
+           let s =
+             Slope_view.render_breakdown (game [ common; miss; rare; legend ])
+           in
+           assert_bool "ezra" (has_substr s "Ezra:          1");
+           assert_bool "misses" (has_substr s "Misses:        1");
+           assert_bool "totals"
+             (has_substr s "Total score: 170   Depth: 1700 m   Rating: Freshman");
+           assert_bool "best" (has_substr s "Best answer: Answer (Ezra, 100 pts)")
+         );
+         ( "breakdown all misses" >:: fun _ ->
+           let s = Slope_view.render_breakdown (game [ miss; miss ]) in
+           assert_bool "none" (has_substr s "Best answer: none accepted") );
+         (* unlocked achievements are checked, the rest are not *)
+         ( "profile checklist" >:: fun _ ->
+           let p, _ = Profile.update Profile.empty (game [ common ]) in
+           let s = Slope_view.render_profile p in
+           assert_bool "first descent" (has_substr s "[x] First Descent");
+           assert_bool "veteran" (has_substr s "[ ] Veteran");
+           assert_bool "count" (has_substr s "Achievements (2 of 7)") );
+       ]
+
 let () =
   run_test_tt_main
-    ("scoring and profile"
-    >::: [ boundary_tests; scoring_tests; game_tests; profile_tests ])
+    ("scoring, profile, slope view"
+    >::: [ boundary_tests; scoring_tests; game_tests; default_pack_tests; profile_tests; view_tests ])

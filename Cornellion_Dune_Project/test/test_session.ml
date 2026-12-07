@@ -6,8 +6,8 @@
 
     {2 How the expected values were found}
     Every expected point value is worked out by hand from the counts in the
-    pack and the tier cutoffs in [scoring.mli] (Common at least 30%, Uncommon
-    at least 10%, Rare at least 3%, otherwise Grad Student). Tests never take
+    pack and the tier cutoffs in [scoring.mli] (Common at least 15%, Uncommon
+    at least 8%, Rare at least 4%, otherwise Grad Student; a gem is Ezra). Tests never take
     an expected number from running [Session] itself. Where the order of
     questions matters, the expected order comes from [Pack.select], which
     [test/test_pack.ml] checks separately. *)
@@ -18,10 +18,11 @@ open Cornellion_Dune_Project
 (** {1 Fixtures} *)
 
 (* Hand-worked tiers:
-   fruit (total 100): Apple 50% Common 10; Banana exactly 30% Common 10;
-     Cherry 15% Uncommon 30; Durian 4% Rare 60; Elderberry 1% Grad Student 85.
-   color (total 10): Red 90% Common 10; Blue exactly 10% Uncommon 30.
-   planet (total 4): Earth 75% Common 10; Mars 25% Uncommon 30. *)
+   fruit (total 100): Apple 50% Common 10; Banana 30% Common 10;
+     Cherry exactly 15% Common 10; Durian exactly 4% Rare 60;
+     Elderberry 1% Grad Student 85.
+   color (total 10): Red 90% Common 10; Blue 10% Uncommon 30.
+   planet (total 4): Earth 75% Common 10; Mars 25% Common 10. *)
 let test_pack_text =
   {|pack: Session test pack
 
@@ -69,15 +70,15 @@ let answer (q : Pack.question) name =
 
 (* For each default-pack prompt: the rarest answer as a player might type it,
    and its points worked out by hand from each question's total count.
-   dining-hall: 104West! 10/300 = 3.3%, at least 3% -> Rare 60
+   dining-hall: 104West! 10/300 = 3.3%, under 4% -> Grad Student 85
    engineering-quad: Bard 6/306 = 2.0% -> Grad Student 85
-   tradition: Convocation 12/300 = 4% -> Rare 60
+   tradition: Convocation 12/300 = exactly 4% -> Rare 60
    library: Africana 6/364 = 1.6% -> Grad Student 85
    college: Bowers 4/308 = 1.3% -> Grad Student 85
    north-campus-dorm: Jameson 4/320 = 1.25% -> Grad Student 85 *)
 let rarest_by_prompt =
   [
-    ("Name a Cornell all-you-care-to-eat dining hall", ("104 west", 60));
+    ("Name a Cornell all-you-care-to-eat dining hall", ("104 west", 85));
     ("Name a Cornell Engineering building", ("bard", 85));
     ("Name a Cornell tradition", ("Senior Convocation", 60));
     ("Name a Cornell library", ("AFRICANA", 85));
@@ -222,23 +223,25 @@ let points q name = (Session.score q (answer q name)).points
 let test_score_tiers _ =
   let fruit = question test_pack "fruit" in
   assert_equal ~printer:string_of_int 10 (points fruit "Apple");
-  assert_equal ~printer:string_of_int 30 (points fruit "Cherry");
+  assert_equal ~printer:string_of_int 10 (points fruit "Cherry");
   assert_equal ~printer:string_of_int 60 (points fruit "Durian");
   assert_equal ~printer:string_of_int 85 (points fruit "Elderberry")
 
 let test_score_boundaries _ =
-  (* exactly 30% is Common; exactly 10% is Uncommon *)
-  assert_equal ~printer:string_of_int 10 (points (question test_pack "fruit") "Banana");
+  (* exactly 15% is Common (Cherry); exactly 4% is Rare (Durian);
+     10% is Uncommon (Blue) *)
+  assert_equal ~printer:string_of_int 10 (points (question test_pack "fruit") "Cherry");
+  assert_equal ~printer:string_of_int 60 (points (question test_pack "fruit") "Durian");
   assert_equal ~printer:string_of_int 30 (points (question test_pack "color") "Blue")
 
 let test_score_default_pack _ =
   let dp = Pack.default () in
-  (* Okenshields 62/300 = 20.7%: the most popular hall, but under 30%. *)
-  assert_equal ~printer:string_of_int 30 (points (question dp "dining-hall") "Okenshields");
+  (* Okenshields 62/300 = 20.7%: at least 15%, so the obvious answer is cheap *)
+  assert_equal ~printer:string_of_int 10 (points (question dp "dining-hall") "Okenshields");
   (* Slope Day 120/300 = 40% *)
   assert_equal ~printer:string_of_int 10 (points (question dp "tradition") "Slope Day");
-  (* Olin Library 90/364 = 24.7% *)
-  assert_equal ~printer:string_of_int 30 (points (question dp "library") "Olin Library")
+  (* Olin Library 90/364 = 24.7%, at least 15% *)
+  assert_equal ~printer:string_of_int 10 (points (question dp "library") "Olin Library")
 
 (** {1 Submitting answers} *)
 
@@ -317,15 +320,15 @@ let test_full_game_test_pack _ =
 
 let test_full_game_default_pack_rarest _ =
   (* All six questions, each with its rarest answer:
-     60 + 85 + 60 + 85 + 85 + 85 = 460 points = 4600 m. *)
+     85 + 85 + 60 + 85 + 85 + 85 = 485 points = 4850 m. *)
   let answer_for p = fst (List.assoc p rarest_by_prompt) in
   let s = play (Session.start_with ~seed:1 ~rounds:6 (Pack.default ())) answer_for in
   let r = Session.results s in
   assert_equal 6 (List.length r.rounds);
   assert_bool "every answer accepted"
     (List.for_all (fun (r : Terminal.round_result) -> r.understood_as <> None) r.rounds);
-  assert_equal ~printer:string_of_int 460 (Scoring.total_score r.rounds);
-  assert_equal ~printer:string_of_int 4600 r.total_depth
+  assert_equal ~printer:string_of_int 485 (Scoring.total_score r.rounds);
+  assert_equal ~printer:string_of_int 4850 r.total_depth
 
 let test_full_game_all_wrong _ =
   let s = play (Session.start ~seed:99) (fun _ -> "not a real answer") in
@@ -370,13 +373,13 @@ let test_menu_play_uses_session _ =
 let test_results_feed_profile _ =
   (* Six accepted answers, none Common: Colin's Profile should count the game
      and unlock First Descent, Clean Run, and Off the Beaten Path, but not Gem
-     Hunter (no Legend answers come from a pack). *)
+     Hunter (none of these rarest answers is its question's gem). *)
   let answer_for p = fst (List.assoc p rarest_by_prompt) in
   let r = Session.results (play (Session.start_with ~seed:1 ~rounds:6 (Pack.default ())) answer_for) in
   let p, fresh = Profile.update Profile.empty r in
   assert_equal 1 p.games_played;
-  assert_equal ~printer:string_of_int 460 p.high_score;
-  assert_equal ~printer:string_of_int 4600 p.best_depth;
+  assert_equal ~printer:string_of_int 485 p.high_score;
+  assert_equal ~printer:string_of_int 4850 p.best_depth;
   assert_bool "first descent" (List.mem Profile.First_descent fresh);
   assert_bool "clean run" (List.mem Profile.Clean_run fresh);
   assert_bool "off the path" (List.mem Profile.Off_the_path fresh);
