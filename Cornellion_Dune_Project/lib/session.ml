@@ -36,13 +36,10 @@ let current_prompt s =
 (** {1 Matching and scoring} *)
 
 let match_answer (q : Pack.question) typed =
-  let names (a : Pack.answer) = a.canonical :: a.aliases in
-  List.find_opt
-    (fun a -> List.exists (Matcher.matches_alias typed) (names a))
-    q.answers
+  Matcher.find_question_answer q typed
 
-(** [counts q] is [q]'s answers in the form [Scoring] rates, including which
-    one the pack marked as the gem. *)
+(** [counts q] is [q]'s answers in the form [Scoring] rates, including which one
+    the pack marked as the gem. *)
 let counts (q : Pack.question) =
   List.map
     (fun (a : Pack.answer) ->
@@ -76,7 +73,13 @@ let play_round (q : Pack.question) typed =
     }
   in
   let round =
-    { Terminal.prompt_text = q.prompt; typed; understood_as; points; rarity_label }
+    {
+      Terminal.prompt_text = q.prompt;
+      typed;
+      understood_as;
+      points;
+      rarity_label;
+    }
   in
   (feedback, round)
 
