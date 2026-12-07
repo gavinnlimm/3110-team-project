@@ -6,8 +6,8 @@
 
     {2 Status}
     Starts the interactive [App] loop on real stdin/stdout, saving finished
-    games to [History.default_path ()] (override with the
-    [CORNELLION_HISTORY] environment variable).
+    games to [History.default_path ()] (override with the [CORNELLION_HISTORY]
+    environment variable).
 
     {2 Remaining work (by owner)}
     - Ryan: keep this thin; configuration flags (seed, pack path, history path)
