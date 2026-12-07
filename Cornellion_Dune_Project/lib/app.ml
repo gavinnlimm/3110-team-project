@@ -71,17 +71,22 @@ type state = {
   pack : Pack.t;  (** pack used by the next game *)
   profile : Profile.t;  (** stats from saved history plus this run's games *)
   history : string option;  (** history file, or [None] to keep nothing *)
+  reader : Timer.reader option;
+      (** how answers are read: [None] means untimed through [io] *)
 }
 
 let handle_stats (io : Terminal.io) st =
   Terminal.print_screen io (Terminal.render_stats (Profile.to_stats_view st.profile))
 
-let play_with_pack (io : Terminal.io) ~seed pack =
+let play_with_pack ?reader (io : Terminal.io) ~seed pack =
   let session = Session.start_with ~seed ~rounds:Session.rounds_per_game pack in
   let results =
-    Terminal.run_play_session io
-      (module Session : Terminal.Session with type t = Session.t)
-      session
+    match reader with
+    | Some r -> Timer.play io r session
+    | None ->
+        Terminal.run_play_session io
+          (module Session : Terminal.Session with type t = Session.t)
+          session
   in
   Terminal.print_screen io (Terminal.render_results results);
   results
@@ -112,7 +117,7 @@ let record (io : Terminal.io) st (g : Terminal.game_results) =
 
 let handle_play (io : Terminal.io) st =
   let seed = Terminal.read_seed io in
-  record io st (play_with_pack io ~seed st.pack)
+  record io st (play_with_pack ?reader:st.reader io ~seed st.pack)
 
 (** [load_profile io history] is the profile rebuilt from the saved games in
     [history]. If the file cannot be read, it says so and starts from an empty
@@ -129,7 +134,7 @@ let load_profile (io : Terminal.io) = function
           io.print_line "";
           Profile.empty)
 
-let run_with_pack ?history (io : Terminal.io) start_pack =
+let run_with_pack ?history ?reader (io : Terminal.io) start_pack =
   let rec loop st =
     match Terminal.read_menu_choice io with
     | Terminal.Play -> loop (handle_play io st)
@@ -139,7 +144,7 @@ let run_with_pack ?history (io : Terminal.io) start_pack =
     | Terminal.Bank -> loop { st with pack = handle_bank io st.pack }
     | Terminal.Quit -> io.print_line "Goodbye!"
   in
-  loop { pack = start_pack; profile = load_profile io history; history }
+  loop { pack = start_pack; profile = load_profile io history; history; reader }
 
-let run ?history (io : Terminal.io) =
-  run_with_pack ?history io (Pack.default ())
+let run ?history ?reader (io : Terminal.io) =
+  run_with_pack ?history ?reader io (Pack.default ())
