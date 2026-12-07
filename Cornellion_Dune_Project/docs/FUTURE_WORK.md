@@ -11,7 +11,7 @@ point here; keep them in sync when ownership changes.
 | Question bank / packs / selection | Gavin (gl568) | Karan | `Pack` used by `Session`; custom packs load from the Question bank menu (MS3); default pack facts checked |
 | Answer matching + game history I/O | Vinson (vc377) | Gavin | Not started (exact/alias stub in `Driver`) |
 | Crowd rarity scoring + achievements + stats | Colin (czt4) | Vinson | Not started (fixed points + `placeholder_stats`) |
-| Game sessions / timed rounds (Lwt) | Karan (km2253) | Ryan | Not started (seed rotate + untimed loop in `Driver`/`App`) |
+| Game sessions / timed rounds | Karan (km2253) | Ryan | `Session` runs every game; 20-second timed rounds via `Timer` (MS3) |
 | Terminal UI + integration | Ryan (rls494) | Colin | WIP — screens + scriptable I/O shipped |
 
 ## Cross-cutting integration seam
@@ -78,11 +78,21 @@ When real modules land:
 
 ### Karan (km2253) — game sessions
 
-- [ ] Session engine: seed → prompts, submit → match/score, track rounds/depth.
-- [ ] End-of-game summary consumed by `Terminal.render_results`.
-- [ ] Timed rounds with Lwt; timeout → 0 points and advance.
-- [ ] Replace `Driver` session state / `order_prompts` rotation.
-- [ ] OUnit: full games with fixed seed and fixed answers; timed behavior.
+- [x] Session engine: seed → prompts, submit → match/score, track rounds/depth
+      (`lib/session.ml`, MS2).
+- [x] End-of-game summary consumed by `Terminal.render_results`.
+- [x] Timed rounds: 20 seconds per round; no answer, or an answer after the
+      limit, scores 0 and the game moves on (`Session.time_out`,
+      `Session.submit_timed`, `lib/timer.ml`). Uses `Unix.select` instead of
+      the Lwt we planned at MS2: it only waits on one input and needs no extra
+      package. Only timed when stdin is a terminal, so piped/scripted games
+      are unchanged.
+- [x] Replace `Driver` session state / `order_prompts` rotation (`App` plays
+      `Session`).
+- [x] OUnit: full games with fixed seed and fixed answers
+      (`test/test_session.ml`, 25 tests); timed behavior with a scripted
+      reader (`test/test_timer.ml`, 16 tests).
+- [ ] Use Vinson's fuzzy matcher in `Session.match_answer` once it lands.
 
 ### Ryan (rls494) — terminal + integration
 
@@ -92,7 +102,8 @@ When real modules land:
 - [ ] Wire real pack / matcher / scoring / session into `App` (drop stub driver).
 - [x] Stats screen backed by real history aggregates (not placeholder).
 - [ ] Custom bank flow once Gavin’s importer exists.
-- [ ] Timed-round UX once Karan’s Lwt session interrupts answer input.
+- [x] Timed-round UX: the prompt shows the limit; "Time's up!" then Enter to
+      continue (`Timer.play`, written by Karan for MS3).
 - [ ] Optional: richer TUI later (not required for MVP).
 
 ## Shared polish (anyone / after core modules)

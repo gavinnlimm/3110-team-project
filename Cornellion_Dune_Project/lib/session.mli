@@ -6,23 +6,26 @@
     - Backup: Ryan (rls494)
 
     {2 Status}
-    MS2: implements [Driver.Game_driver], so [App] runs real games through it.
-    A game draws its questions with [Pack.select], matches each typed answer
+    Implements [Driver.Game_driver], so [App] runs real games through it. A
+    game draws its questions with [Pack.select], matches each typed answer
     against the question's names and nicknames using [Matcher]'s
     normalization, scores accepted answers with [Scoring.rate_prompt], and
-    records every round for the results screen and [Profile]. Tested in
-    [test/test_session.ml].
+    records every round for the results screen and [Profile]. MS3 adds the
+    time limit: [time_out] and [submit_timed] decide what a round is worth
+    when time runs out, and [Timer] does the waiting. Tested in
+    [test/test_session.ml] and [test/test_timer.ml].
 
     {2 Remaining work}
-    - Karan: timed rounds with Lwt (a timeout scores 0 and moves on); switch
-      matching to Vinson's fuzzy matcher once it lands; hand finished games to
-      history saving and [Profile.update].
+    - Karan: switch matching to Vinson's fuzzy matcher once it lands.
 
     {2 Rules}
     - A game has [min rounds (Pack.size pack)] rounds, asked in the order
       [Pack.select ~seed] gives, with no question repeated.
     - Every submission ends the current round. A valid answer earns its rarity
       tier's points; an invalid or empty answer earns 0.
+    - In a timed game each round allows [time_limit] seconds. An answer given
+      at exactly the limit still counts; a later answer, or none at all, earns
+      0 and is recorded as [timeout_text].
     - [results] reports [total_depth] in meters, [Scoring.depth] of the rounds
       played (total points * [Scoring.meters_per_point]), the same unit that
       [Profile] uses for best depth.
@@ -56,3 +59,26 @@ val match_answer : Pack.question -> string -> Pack.answer option
 val score : Pack.question -> Pack.answer -> Scoring.scored_answer
 (** [score q a] is [a]'s rarity tier and points, rated against the counts of
     all of [q]'s answers. Requires: [a] is one of [q]'s answers. *)
+
+(** {1 Time limit} *)
+
+val time_limit : float
+(** [time_limit] is how many seconds the player has to answer each round in a
+    timed game: 20. *)
+
+val timeout_text : string
+(** [timeout_text] is what a round records as typed when its time ran out:
+    ["(time ran out)"]. *)
+
+val in_time : float -> bool
+(** [in_time elapsed] is whether an answer given [elapsed] seconds after its
+    prompt appeared still counts, i.e. [elapsed <= time_limit]. *)
+
+val time_out : t -> Terminal.feedback_view * t
+(** [time_out s] ends the current round with no answer: it scores 0, records
+    [timeout_text] as typed, and moves to the next question. After the game
+    is over it changes nothing and returns rejected feedback. *)
+
+val submit_timed : t -> elapsed:float -> string -> Terminal.feedback_view * t
+(** [submit_timed s ~elapsed typed] is [submit s typed] if [in_time elapsed],
+    and [time_out s] otherwise. *)
