@@ -44,9 +44,9 @@ let string_of_tier t =
    count / total >= pct / 100 exactly when count * 100 >= total * pct. *)
 let tier_of_count count total =
   if count <= 0 then Legend
-  else if count * 100 >= total * 30 then Common
-  else if count * 100 >= total * 10 then Uncommon
-  else if count * 100 >= total * 3 then Rare
+  else if count * 100 >= total * 15 then Common
+  else if count * 100 >= total * 8 then Uncommon
+  else if count * 100 >= total * 4 then Rare
   else Deep_cut
 
 let rate_prompt answers =

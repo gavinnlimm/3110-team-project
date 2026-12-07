@@ -15,10 +15,10 @@
 
 (** How rare an accepted answer is, from most common to rarest. *)
 type tier =
-  | Common  (** at least 30% of the crowd gave it *)
-  | Uncommon  (** at least 10% but under 30% *)
-  | Rare  (** at least 3% but under 10% *)
-  | Deep_cut  (** said by someone, but under 3% *)
+  | Common  (** at least 15% of the crowd gave it *)
+  | Uncommon  (** at least 8% but under 15% *)
+  | Rare  (** at least 4% but under 8% *)
+  | Deep_cut  (** said by someone, but under 4% *)
   | Legend
       (** nobody in the crowd said it, or the pack hand-picked it as the gem *)
 
