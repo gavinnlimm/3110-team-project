@@ -5,11 +5,11 @@
     - Backup: Ryan (rls494)
 
     {2 How the expected values were found}
-    Every expected point value is worked out by hand from the counts in the
-    pack and the tier cutoffs in [scoring.mli] (Common at least 30%, Uncommon
-    at least 10%, Rare at least 3%, otherwise Grad Student). Tests never take
-    an expected number from running [Session] itself. Where the order of
-    questions matters, the expected order comes from [Pack.select], which
+    Every expected point value is worked out by hand from the counts in the pack
+    and the tier cutoffs in [scoring.mli] (Common at least 30%, Uncommon at
+    least 10%, Rare at least 3%, otherwise Grad Student). Tests never take an
+    expected number from running [Session] itself. Where the order of questions
+    matters, the expected order comes from [Pack.select], which
     [test/test_pack.ml] checks separately. *)
 
 open OUnit2
@@ -17,11 +17,10 @@ open Cornellion_Dune_Project
 
 (** {1 Fixtures} *)
 
-(* Hand-worked tiers:
-   fruit (total 100): Apple 50% Common 10; Banana exactly 30% Common 10;
-     Cherry 15% Uncommon 30; Durian 4% Rare 60; Elderberry 1% Grad Student 85.
-   color (total 10): Red 90% Common 10; Blue exactly 10% Uncommon 30.
-   planet (total 4): Earth 75% Common 10; Mars 25% Uncommon 30. *)
+(* Hand-worked tiers: fruit (total 100): Apple 50% Common 10; Banana exactly 30%
+   Common 10; Cherry 15% Uncommon 30; Durian 4% Rare 60; Elderberry 1% Grad
+   Student 85. color (total 10): Red 90% Common 10; Blue exactly 10% Uncommon
+   30. planet (total 4): Earth 75% Common 10; Mars 25% Uncommon 30. *)
 let test_pack_text =
   {|pack: Session test pack
 
@@ -69,28 +68,28 @@ let answer (q : Pack.question) name =
 
 (* For each default-pack prompt: the rarest answer as a player might type it,
    and its points worked out by hand from each question's total count.
-   dining-hall: 104West! 10/300 = 3.3%, at least 3% -> Rare 60
-   engineering-quad: Bard 6/306 = 2.0% -> Grad Student 85
-   tradition: Convocation 12/300 = 4% -> Rare 60
-   library: Africana 6/364 = 1.6% -> Grad Student 85
-   college: Bowers 4/308 = 1.3% -> Grad Student 85
-   north-campus-dorm: Jameson 4/320 = 1.25% -> Grad Student 85 *)
+   dining-hall: 104West! 10/300 = 3.3%, at least 3% -> Rare 60 engineering-quad:
+   Bard 6/306 = 2.0% -> Grad Student 85 tradition: Convocation 12/300 = 4% ->
+   Rare 60 library: Africana 6/364 = 1.6% -> Grad Student 85 college: Bowers
+   4/308 = 1.3% -> Grad Student 85 north-campus-dorm: Jameson 4/320 = 1.25% ->
+   Grad Student 85 *)
 let rarest_by_prompt =
   [
     ("Name a Cornell all-you-care-to-eat dining hall", ("104 west", 60));
     ("Name a Cornell Engineering building", ("bard", 85));
     ("Name a Cornell tradition", ("Senior Convocation", 60));
     ("Name a Cornell library", ("AFRICANA", 85));
-    ("Name one of Cornell's undergraduate colleges or schools", ("Bowers CIS", 85));
+    ( "Name one of Cornell's undergraduate colleges or schools",
+      ("Bowers CIS", 85) );
     ("Name a residence hall on North Campus", ("  Jameson  ", 85));
   ]
 
-(** No test game is longer than this, so a game that never ends fails the
-    test instead of looping forever. *)
+(** No test game is longer than this, so a game that never ends fails the test
+    instead of looping forever. *)
 let max_steps = 50
 
-(** [play s answer_for] answers every prompt of [s] with [answer_for prompt]
-    and returns the final state. *)
+(** [play s answer_for] answers every prompt of [s] with [answer_for prompt] and
+    returns the final state. *)
 let play s answer_for =
   let rec go s steps =
     if steps > max_steps then assert_failure "game never ended"
@@ -137,7 +136,9 @@ let make_io inputs =
 
 let has_substr haystack needle =
   let n = String.length needle and h = String.length haystack in
-  let rec loop i = i + n <= h && (String.sub haystack i n = needle || loop (i + 1)) in
+  let rec loop i =
+    i + n <= h && (String.sub haystack i n = needle || loop (i + 1))
+  in
   loop 0
 
 (** {1 Starting a game} *)
@@ -170,7 +171,9 @@ let test_same_seed_same_game _ =
     (prompts_of (Session.start ~seed:3110))
 
 let test_seeds_change_game _ =
-  let orders = List.map (fun seed -> prompts_of (Session.start ~seed)) [ 0; 1; 2; 3; 4 ] in
+  let orders =
+    List.map (fun seed -> prompts_of (Session.start ~seed)) [ 0; 1; 2; 3; 4 ]
+  in
   assert_bool "five seeds should not all give the same game"
     (List.exists (fun o -> o <> List.hd orders) orders)
 
@@ -193,7 +196,9 @@ let test_negative_rounds _ =
 (** {1 Matching} *)
 
 let canonical_of q typed =
-  Option.map (fun (a : Pack.answer) -> a.canonical) (Session.match_answer q typed)
+  Option.map
+    (fun (a : Pack.answer) -> a.canonical)
+    (Session.match_answer q typed)
 
 let test_match_canonical_and_nickname _ =
   let q = question (Pack.default ()) "dining-hall" in
@@ -210,10 +215,93 @@ let test_match_rejects _ =
   let lib = question (Pack.default ()) "library" in
   assert_equal None (canonical_of lib "");
   assert_equal None (canonical_of lib "Hogwarts");
-  (* Olin is an Engineering answer, but not a library: the library is
-     "Olin Library" or "Olin Lib". *)
+  (* Olin is an Engineering answer, but not a library: the library is "Olin
+     Library" or "Olin Lib". *)
   assert_equal None (canonical_of lib "Olin");
   assert_equal (Some "Olin Library") (canonical_of lib "olin lib")
+
+let test_match_fuzzy _ =
+  let q = question (Pack.default ()) "dining-hall" in
+
+  assert_equal (Some "Becker House Dining") (canonical_of q "Bekcer");
+
+  assert_equal (Some "Okenshields") (canonical_of q "Okensheilds");
+
+  assert_equal None (canonical_of q "Baker")
+
+let test_submit_fuzzy_scores_correctly _ =
+  let p =
+    pack_of
+      {|question: names
+prompt: Name a person
+answer: Becker | 50
+answer: Morrison | 30
+answer: Keeton | 15
+answer: Bethe | 5
+|}
+  in
+
+  let s = Session.start_with ~seed:0 ~rounds:1 p in
+  let feedback, next = Session.submit s "Bekcer" in
+
+  (* Becker represents 50% of the simulated crowd and is Common. *)
+  assert_bool "Fuzzy answer should be accepted" feedback.accepted;
+  assert_equal (Some "Becker") feedback.understood_as;
+  assert_equal "Bekcer" feedback.typed;
+  assert_equal 10 feedback.points;
+  assert_equal (Some "Tourist") feedback.rarity_label;
+
+  assert_bool "Game should be over" (Session.is_over next);
+
+  let results = Session.results next in
+  assert_equal 1 (List.length results.rounds);
+  assert_equal 100 results.total_depth;
+
+  let round = List.hd results.rounds in
+  assert_equal "Bekcer" round.typed;
+  assert_equal (Some "Becker") round.understood_as;
+  assert_equal 10 round.points
+
+let test_submit_ambiguous_rejected _ =
+  let p =
+    pack_of
+      {|question: names
+prompt: Name a person
+answer: Becker | 10
+answer: Baker | 5
+|}
+  in
+
+  let s = Session.start_with ~seed:0 ~rounds:1 p in
+  let feedback, next = Session.submit s "Beaker" in
+
+  assert_bool "Ambiguous answer should be rejected" (not feedback.accepted);
+
+  assert_equal None feedback.understood_as;
+  assert_equal 0 feedback.points;
+  assert_equal None feedback.rarity_label;
+  assert_bool "Rejected submission still ends the round" (Session.is_over next);
+
+  let results = Session.results next in
+  assert_equal 0 results.total_depth
+
+let test_submit_fuzzy_gem _ =
+  let p =
+    pack_of
+      {|question: names
+prompt: Name a person
+answer: Becker | 50 | | gem
+answer: Baker | 5
+|}
+  in
+
+  let s = Session.start_with ~seed:0 ~rounds:1 p in
+  let feedback, _ = Session.submit s "Bekcer" in
+
+  assert_bool "Fuzzy gem answer should be accepted" feedback.accepted;
+
+  assert_equal (Some "Becker") feedback.understood_as;
+  assert_equal 100 feedback.points
 
 (** {1 Scoring} *)
 
@@ -228,17 +316,22 @@ let test_score_tiers _ =
 
 let test_score_boundaries _ =
   (* exactly 30% is Common; exactly 10% is Uncommon *)
-  assert_equal ~printer:string_of_int 10 (points (question test_pack "fruit") "Banana");
-  assert_equal ~printer:string_of_int 30 (points (question test_pack "color") "Blue")
+  assert_equal ~printer:string_of_int 10
+    (points (question test_pack "fruit") "Banana");
+  assert_equal ~printer:string_of_int 30
+    (points (question test_pack "color") "Blue")
 
 let test_score_default_pack _ =
   let dp = Pack.default () in
   (* Okenshields 62/300 = 20.7%: the most popular hall, but under 30%. *)
-  assert_equal ~printer:string_of_int 30 (points (question dp "dining-hall") "Okenshields");
+  assert_equal ~printer:string_of_int 30
+    (points (question dp "dining-hall") "Okenshields");
   (* Slope Day 120/300 = 40% *)
-  assert_equal ~printer:string_of_int 10 (points (question dp "tradition") "Slope Day");
+  assert_equal ~printer:string_of_int 10
+    (points (question dp "tradition") "Slope Day");
   (* Olin Library 90/364 = 24.7% *)
-  assert_equal ~printer:string_of_int 30 (points (question dp "library") "Olin Library")
+  assert_equal ~printer:string_of_int 30
+    (points (question dp "library") "Olin Library")
 
 (** {1 Submitting answers} *)
 
@@ -316,14 +409,18 @@ let test_full_game_test_pack _ =
     (List.map (fun (r : Terminal.round_result) -> r.prompt_text) r.rounds)
 
 let test_full_game_default_pack_rarest _ =
-  (* All six questions, each with its rarest answer:
-     60 + 85 + 60 + 85 + 85 + 85 = 460 points = 4600 m. *)
+  (* All six questions, each with its rarest answer: 60 + 85 + 60 + 85 + 85 + 85
+     = 460 points = 4600 m. *)
   let answer_for p = fst (List.assoc p rarest_by_prompt) in
-  let s = play (Session.start_with ~seed:1 ~rounds:6 (Pack.default ())) answer_for in
+  let s =
+    play (Session.start_with ~seed:1 ~rounds:6 (Pack.default ())) answer_for
+  in
   let r = Session.results s in
   assert_equal 6 (List.length r.rounds);
   assert_bool "every answer accepted"
-    (List.for_all (fun (r : Terminal.round_result) -> r.understood_as <> None) r.rounds);
+    (List.for_all
+       (fun (r : Terminal.round_result) -> r.understood_as <> None)
+       r.rounds);
   assert_equal ~printer:string_of_int 460 (Scoring.total_score r.rounds);
   assert_equal ~printer:string_of_int 4600 r.total_depth
 
@@ -338,13 +435,18 @@ let test_full_game_all_wrong _ =
 (** {1 Connected to the rest of the game} *)
 
 let test_scripted_game_through_app _ =
-  (* Same answers as the real player would type, in the order Pack.select
-     gives for seed 7; expected points come from [rarest_by_prompt]. *)
+  (* Same answers as the real player would type, in the order Pack.select gives
+     for seed 7; expected points come from [rarest_by_prompt]. *)
   let qs = Pack.select ~seed:7 ~count:5 (Pack.default ()) in
-  let typed = List.map (fun (q : Pack.question) -> fst (List.assoc q.prompt rarest_by_prompt)) qs in
+  let typed =
+    List.map
+      (fun (q : Pack.question) -> fst (List.assoc q.prompt rarest_by_prompt))
+      qs
+  in
   let expected_points =
     List.fold_left
-      (fun acc (q : Pack.question) -> acc + snd (List.assoc q.prompt rarest_by_prompt))
+      (fun acc (q : Pack.question) ->
+        acc + snd (List.assoc q.prompt rarest_by_prompt))
       0 qs
   in
   let io, get_out = make_io typed in
@@ -356,9 +458,8 @@ let test_scripted_game_through_app _ =
     (has_substr out (Printf.sprintf "Total depth: %d" (expected_points * 10)))
 
 let test_menu_play_uses_session _ =
-  (* Play, seed 0, five wrong answers, then Quit. The temporary Driver's
-     prompts are different, so seeing a real pack prompt shows Play runs a
-     Session. *)
+  (* Play, seed 0, five wrong answers, then Quit. The temporary Driver's prompts
+     are different, so seeing a real pack prompt shows Play runs a Session. *)
   let first = List.hd (Pack.select ~seed:0 ~count:5 (Pack.default ())) in
   let io, get_out = make_io [ "1"; "0"; "a"; "b"; "c"; "d"; "e"; "4" ] in
   App.run io;
@@ -372,7 +473,10 @@ let test_results_feed_profile _ =
      and unlock First Descent, Clean Run, and Off the Beaten Path, but not Gem
      Hunter (no Legend answers come from a pack). *)
   let answer_for p = fst (List.assoc p rarest_by_prompt) in
-  let r = Session.results (play (Session.start_with ~seed:1 ~rounds:6 (Pack.default ())) answer_for) in
+  let r =
+    Session.results
+      (play (Session.start_with ~seed:1 ~rounds:6 (Pack.default ())) answer_for)
+  in
   let p, fresh = Profile.update Profile.empty r in
   assert_equal 1 p.games_played;
   assert_equal ~printer:string_of_int 460 p.high_score;
@@ -396,11 +500,16 @@ let suite =
          "match_canonical_and_nickname" >:: test_match_canonical_and_nickname;
          "match_case_spaces_apostrophes" >:: test_match_case_spaces_apostrophes;
          "match_rejects" >:: test_match_rejects;
+         "match_fuzzy" >:: test_match_fuzzy;
+         "submit_fuzzy_scores_correctly" >:: test_submit_fuzzy_scores_correctly;
+         "submit_ambiguous_rejected" >:: test_submit_ambiguous_rejected;
+         "submit_fuzzy_gem" >:: test_submit_fuzzy_gem;
          "score_tiers" >:: test_score_tiers;
          "score_boundaries" >:: test_score_boundaries;
          "score_default_pack" >:: test_score_default_pack;
          "submit_accepted" >:: test_submit_accepted;
-         "submit_rejected_still_advances" >:: test_submit_rejected_still_advances;
+         "submit_rejected_still_advances"
+         >:: test_submit_rejected_still_advances;
          "submit_after_game_over" >:: test_submit_after_game_over;
          "old_state_unchanged" >:: test_old_state_unchanged;
          "results_mid_game" >:: test_results_mid_game;

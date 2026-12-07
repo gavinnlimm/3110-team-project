@@ -69,7 +69,7 @@ let edit_distance s t =
     of at least 10. *)
 let max_edits s =
   let len = String.length s in
-  if len <= 4 then 0 else if len <= 9 then 1 else 2
+  if len <= 4 then 0 else if len <= 7 then 1 else 2
 
 (** [is_digit c] is whether [c] is an ASCII digit from '0' to '9'. *)
 let is_digit = function

@@ -61,8 +61,12 @@ When real modules land:
 - [x] Integrate answer validation and return into game driver.
 - [x] Save completed games to a history file (`lib/history.ml`, written by
       Gavin for personal stats; please review the format).
-- [ ] Implement fuzzy matching with chosen method.
-- [x] OUnit: matching correctness.
+- [x] Implement fuzzy matching with optimal string alignment.
+- [x] Integrate fuzzy matching into Session.
+- [x] OUnit: edit distance, typo tolerance, false positives,
+      ambiguous matches, numeric protection, custom packs, and
+      fuzzy answer scoring (`test/test_matcher.ml`,
+      `test/test_session.ml`).
 - [x] OUnit: history round-trip (`test/test_stats.ml`).
 
 ### Colin (czt4) — scoring + achievements + stats
