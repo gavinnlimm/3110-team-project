@@ -1,0 +1,35 @@
+# Example custom pack for the Question bank -> Custom bank menu.
+# Load it by typing its path, e.g. data/example_custom_pack.txt when the game
+# is run from Cornellion_Dune_Project/. Format: docs/PACK_FORMAT.md.
+# Counts are a made-up crowd of 100 answers per question.
+
+pack: CS 3110 Warm-up
+
+question: ocaml-keyword
+prompt: Name an OCaml keyword
+answer: let | 40
+answer: match | 20 | with
+answer: fun | 15 | function
+answer: if | 10 | then, else
+answer: rec | 6
+answer: module | 5 | struct, sig
+answer: functor | 3
+answer: lazy | 1
+
+question: ocaml-type
+prompt: Name a built-in OCaml type
+answer: int | 45 | integer
+answer: string | 25
+answer: bool | 15 | boolean
+answer: float | 8
+answer: char | 4 | character
+answer: unit | 3
+
+question: data-structure
+prompt: Name a data structure from CS 3110
+answer: list | 40 | lists
+answer: tree | 25 | binary tree, binary search tree, BST
+answer: hash table | 15 | hashtable, Hashtbl
+answer: array | 10 | arrays
+answer: stream | 6 | streams, sequence, Seq
+answer: red-black tree | 4 | red black tree, RB tree

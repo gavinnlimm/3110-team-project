@@ -8,7 +8,7 @@ point here; keep them in sync when ownership changes.
 
 | Area | Primary | Backup | Status |
 | --- | --- | --- | --- |
-| Question bank / packs / selection | Gavin (gl568) | Karan | MS2 done: `Pack` module + default pack + tests; not yet wired into `Driver` |
+| Question bank / packs / selection | Gavin (gl568) | Karan | `Pack` used by `Session`; custom packs load from the Question bank menu (MS3); default pack facts checked |
 | Answer matching + game history I/O | Vinson (vc377) | Gavin | Not started (exact/alias stub in `Driver`) |
 | Crowd rarity scoring + achievements + stats | Colin (czt4) | Vinson | Not started (fixed points + `placeholder_stats`) |
 | Game sessions / timed rounds (Lwt) | Karan (km2253) | Ryan | Not started (seed rotate + untimed loop in `Driver`/`App`) |
@@ -34,31 +34,44 @@ When real modules land:
 - [x] Implement pack loader/parser with clear errors for malformed files
       (`lib/pack.mli`: `of_string`, `load_file`, `default`).
 - [x] Seeded prompt selection with no repeats within a game (`Pack.select`).
-- [ ] Custom question import for the terminal “Question bank” → Custom path
-      (with Ryan: `App.handle_bank` calls `Pack.load_file`, shows
-      `Pack.error_to_string` on failure).
+- [x] Custom question import for the terminal “Question bank” → Custom path
+      (`App.handle_bank` calls `Pack.load_file`, shows `Pack.error_to_string`
+      on failure and keeps the previous pack; example file
+      `data/example_custom_pack.txt`; tests in `test/test_bank.ml`).
+- [x] Check default pack names against Cornell's official pages (Dec 2026).
+- [x] Gem answers: `answer: Name | count | nicknames | gem` (one per
+      question), passed to Colin's `Scoring` by `Session`; one gem per default
+      question (`test/test_pack.ml`, `test/test_stats.ml`).
+- [ ] More default questions (the default pack has 6, so a game is at most
+      6 rounds).
 - [ ] Replace `Driver.builtin_prompts` as the source of truth (with Karan/Ryan:
       session uses `Pack.select`; points come from Colin’s scoring of
       `answer.count`).
 - [x] OUnit: valid packs load; malformed packs rejected; selection is seeded
       (`test/test_pack.ml`, 27 tests).
-- [ ] Personal statistics with Colin/Vinson once history saving exists.
+- [x] Personal statistics: `History` saves every finished game (default
+      `~/.cornellion_history`, or `$CORNELLION_HISTORY`); `App` rebuilds
+      Colin's `Profile` from it, announces new achievements, and the
+      Statistics screen shows real numbers (`test/test_stats.ml`). Written by
+      Gavin; Vinson (history owner) and Colin (Profile owner) to review.
 
 ### Vinson (vc377) — matcher + history
 
 - [x] Normalize typed input; nickname lookup.
 - [x] Integrate answer validation and return into game driver.
-- [ ] Save completed games to a history file in an agreed format.
+- [x] Save completed games to a history file (`lib/history.ml`, written by
+      Gavin for personal stats; please review the format).
 - [ ] Implement fuzzy matching with chosen method.
 - [x] OUnit: matching correctness.
-- [ ] OUnit: history round-trip.
+- [x] OUnit: history round-trip (`test/test_stats.ml`).
 
 ### Colin (czt4) — scoring + achievements + stats
 
 - [ ] Rarity tiers and points from simulated crowd frequencies.
 - [ ] Total score / depth and per-answer breakdown for results screen.
 - [ ] Achievements unlocked from performance.
-- [ ] Personal stats (best depth, average, games played) from history.
+- [x] Personal stats (best depth, average, games played) from history
+      (`App` uses `Profile.of_history` / `Profile.update`).
 - [ ] Replace fixed `points`/`rarity_label` in `Driver` and
       `Driver.placeholder_stats`.
 - [ ] OUnit: tier boundaries, depth, achievements, stats on fixed samples.
@@ -77,7 +90,7 @@ When real modules land:
 - [x] Scriptable `Terminal.io` and OUnit screen + scripted-game tests.
 - [x] Temporary `Driver` so the binary runs before other modules exist.
 - [ ] Wire real pack / matcher / scoring / session into `App` (drop stub driver).
-- [ ] Stats screen backed by real history aggregates (not placeholder).
+- [x] Stats screen backed by real history aggregates (not placeholder).
 - [ ] Custom bank flow once Gavin’s importer exists.
 - [ ] Timed-round UX once Karan’s Lwt session interrupts answer input.
 - [ ] Optional: richer TUI later (not required for MVP).

@@ -1,3 +1,4 @@
 (tests
- (names test_terminal test_pack test_matcher test_scoring test_session)
- (libraries ounit2 Cornellion_Dune_Project))
+ (names test_terminal test_pack test_matcher test_scoring test_session test_bank test_stats)
+ (libraries ounit2 Cornellion_Dune_Project)
+ (deps ../data/example_custom_pack.txt))

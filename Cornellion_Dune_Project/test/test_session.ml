@@ -68,18 +68,17 @@ let answer (q : Pack.question) name =
   List.find (fun (a : Pack.answer) -> a.canonical = name) q.answers
 
 (* For each default-pack prompt: the rarest answer as a player might type it,
-   and its points worked out by hand (counts are out of 300; library is out
-   of 314).
+   and its points worked out by hand from each question's total count.
    dining-hall: 104West! 10/300 = 3.3%, at least 3% -> Rare 60
-   engineering-quad: Bard 6/300 = 2% -> Grad Student 85
+   engineering-quad: Bard 6/306 = 2.0% -> Grad Student 85
    tradition: Convocation 12/300 = 4% -> Rare 60
-   library: Africana 6/314 = 1.9% -> Grad Student 85
-   college: Bowers 4/300 = 1.3% -> Grad Student 85
-   north-campus-dorm: Jameson 4/300 = 1.3% -> Grad Student 85 *)
+   library: Africana 6/364 = 1.6% -> Grad Student 85
+   college: Bowers 4/308 = 1.3% -> Grad Student 85
+   north-campus-dorm: Jameson 4/320 = 1.25% -> Grad Student 85 *)
 let rarest_by_prompt =
   [
     ("Name a Cornell all-you-care-to-eat dining hall", ("104 west", 60));
-    ("Name a building on the Engineering Quad", ("bard", 85));
+    ("Name a Cornell Engineering building", ("bard", 85));
     ("Name a Cornell tradition", ("Senior Convocation", 60));
     ("Name a Cornell library", ("AFRICANA", 85));
     ("Name one of Cornell's undergraduate colleges or schools", ("Bowers CIS", 85));
@@ -211,7 +210,7 @@ let test_match_rejects _ =
   let lib = question (Pack.default ()) "library" in
   assert_equal None (canonical_of lib "");
   assert_equal None (canonical_of lib "Hogwarts");
-  (* Olin is an Engineering Quad answer, but not a library: the library is
+  (* Olin is an Engineering answer, but not a library: the library is
      "Olin Library" or "Olin Lib". *)
   assert_equal None (canonical_of lib "Olin");
   assert_equal (Some "Olin Library") (canonical_of lib "olin lib")
@@ -238,7 +237,7 @@ let test_score_default_pack _ =
   assert_equal ~printer:string_of_int 30 (points (question dp "dining-hall") "Okenshields");
   (* Slope Day 120/300 = 40% *)
   assert_equal ~printer:string_of_int 10 (points (question dp "tradition") "Slope Day");
-  (* Olin Library 90/314 = 28.7% *)
+  (* Olin Library 90/364 = 24.7% *)
   assert_equal ~printer:string_of_int 30 (points (question dp "library") "Olin Library")
 
 (** {1 Submitting answers} *)

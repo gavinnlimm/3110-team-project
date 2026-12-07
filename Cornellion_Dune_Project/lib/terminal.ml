@@ -87,7 +87,7 @@ let render_bank_menu () =
       "----------------------------------------";
       "";
       "  1) Default bank";
-      "  2) Custom bank (coming soon)";
+      "  2) Custom bank (load a pack file)";
       "  3) Back";
       "";
       "Enter a choice:";

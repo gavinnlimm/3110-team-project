@@ -219,7 +219,7 @@ let test_app_stats_then_quit _ =
   App.run io;
   let out = get_out () in
   assert_bool "stats" (has_substr out "Statistics");
-  assert_bool "placeholder" (has_substr out "Stats will populate");
+  assert_bool "no games yet" (has_substr out "Games played: 0");
   assert_bool "goodbye" (has_substr out "Goodbye!")
 
 let suite =
