@@ -91,7 +91,7 @@ answer: Bowers College of Computing and Information Science | 4 | Bowers, Bowers
 
 question: north-campus-dorm
 prompt: Name a residence hall on North Campus
-answer: Toni Morrison Hall | 52 | Toni Morrison, Morrison Hall
+answer: Toni Morrison Hall | 52 | Toni Morrison, Morrison Hall, Morrison
 answer: Balch Hall | 36 | Balch
 answer: Mary Donlon Hall | 34 | Donlon, Donlon Hall
 answer: Clara Dickson Hall | 30 | Dickson, Dickson Hall
