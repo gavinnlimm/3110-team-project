@@ -29,7 +29,7 @@ answer: 104West! | 12 | 104 West
 | `pack:` | Pack name | Optional. At most once, before the first question. Defaults to `Untitled pack`. |
 | `question:` | Question id | Starts a new question. Lowercase letters, digits, and hyphens only. Unique in the pack. |
 | `prompt:` | Text shown to the player | Exactly one per question, after its `question:` line. |
-| `answer:` | `Name \| count \| nickname, nickname` | At least one per question. Name and count are required; nicknames are optional. |
+| `answer:` | `Name \| count \| nickname, nickname \| gem` | At least one per question. Name and count are required; nicknames and `gem` are optional. |
 
 ## Answers
 
@@ -41,6 +41,16 @@ answer: 104West! | 12 | 104 West
 - **Nicknames** are other spellings the game should accept, separated by commas.
   They cannot contain `|` or `,`. Blank entries are skipped, and a nickname that
   repeats its own answer's name is dropped.
+
+To make an answer the question's **gem**, add a fourth field `gem`. A gem always
+scores the top tier (Ezra, 100 points) no matter how many players gave it, so a
+hand-picked deep cut is worth hunting for. Each question may have at most one
+gem. If the answer has no nicknames, leave the third field empty:
+
+```
+answer: Fish Throw | 9 | Fish, Hockey Fish | gem
+answer: Jameson Hall | 4 | | gem
+```
 
 Within one question, no name or nickname may be used by two different answers.
 The check ignores capital letters and surrounding spaces. For example, `Okies`

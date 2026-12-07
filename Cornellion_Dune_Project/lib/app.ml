@@ -66,8 +66,15 @@ let handle_bank (io : Terminal.io) current =
   | Terminal.Custom_bank -> load_custom io current
   | Terminal.Back -> current
 
-let handle_stats (io : Terminal.io) =
-  Terminal.print_screen io (Terminal.render_stats Scoring.placeholder_stats)
+(** What the menu loop carries between choices. *)
+type state = {
+  pack : Pack.t;  (** pack used by the next game *)
+  profile : Profile.t;  (** stats from saved history plus this run's games *)
+  history : string option;  (** history file, or [None] to keep nothing *)
+}
+
+let handle_stats (io : Terminal.io) st =
+  Terminal.print_screen io (Terminal.render_stats (Profile.to_stats_view st.profile))
 
 let play_with_pack (io : Terminal.io) ~seed pack =
   let session = Session.start_with ~seed ~rounds:Session.rounds_per_game pack in
@@ -79,22 +86,60 @@ let play_with_pack (io : Terminal.io) ~seed pack =
   Terminal.print_screen io (Terminal.render_results results);
   results
 
-let handle_play (io : Terminal.io) pack =
-  let seed = Terminal.read_seed io in
-  ignore (play_with_pack io ~seed pack)
+(** [record io st g] adds finished game [g] to the profile, announces any
+    achievements it unlocked, and saves it to the history file. A game with no
+    rounds (input ended early) is not recorded. *)
+let record (io : Terminal.io) st (g : Terminal.game_results) =
+  if g.rounds = [] then st
+  else
+    let profile, unlocked = Profile.update st.profile g in
+    List.iter
+      (fun a ->
+        io.Terminal.print_line
+          (Printf.sprintf "Achievement unlocked: %s - %s" (Profile.name a)
+             (Profile.description a)))
+      unlocked;
+    if unlocked <> [] then io.print_line "";
+    (match st.history with
+    | None -> ()
+    | Some path -> (
+        match History.append path g with
+        | Ok () -> ()
+        | Error e ->
+            io.print_line ("Could not save this game: " ^ e);
+            io.print_line ""));
+    { st with profile }
 
-let run_with_pack (io : Terminal.io) start_pack =
-  let rec loop pack =
+let handle_play (io : Terminal.io) st =
+  let seed = Terminal.read_seed io in
+  record io st (play_with_pack io ~seed st.pack)
+
+(** [load_profile io history] is the profile rebuilt from the saved games in
+    [history]. If the file cannot be read, it says so and starts from an empty
+    profile; new games are still appended to the file. *)
+let load_profile (io : Terminal.io) = function
+  | None -> Profile.empty
+  | Some path -> (
+      match History.load path with
+      | Ok games -> Profile.of_history games
+      | Error e ->
+          io.Terminal.print_line
+            ("Could not read your game history (" ^ e
+           ^ "). Statistics start from zero this time.");
+          io.print_line "";
+          Profile.empty)
+
+let run_with_pack ?history (io : Terminal.io) start_pack =
+  let rec loop st =
     match Terminal.read_menu_choice io with
-    | Terminal.Play ->
-        handle_play io pack;
-        loop pack
+    | Terminal.Play -> loop (handle_play io st)
     | Terminal.Stats ->
-        handle_stats io;
-        loop pack
-    | Terminal.Bank -> loop (handle_bank io pack)
+        handle_stats io st;
+        loop st
+    | Terminal.Bank -> loop { st with pack = handle_bank io st.pack }
     | Terminal.Quit -> io.print_line "Goodbye!"
   in
-  loop start_pack
+  loop { pack = start_pack; profile = load_profile io history; history }
 
-let run (io : Terminal.io) = run_with_pack io (Pack.default ())
+let run ?history (io : Terminal.io) =
+  run_with_pack ?history io (Pack.default ())

@@ -41,12 +41,12 @@ let match_answer (q : Pack.question) typed =
     (fun a -> List.exists (Matcher.matches_alias typed) (names a))
     q.answers
 
-(** [counts q] is [q]'s answers in the form [Scoring] rates. Packs have no
-    hand-picked gem yet, so [gem] is always [false]. *)
+(** [counts q] is [q]'s answers in the form [Scoring] rates, including which
+    one the pack marked as the gem. *)
 let counts (q : Pack.question) =
   List.map
     (fun (a : Pack.answer) ->
-      { Scoring.canonical = a.canonical; count = a.count; gem = false })
+      { Scoring.canonical = a.canonical; count = a.count; gem = a.gem })
     q.answers
 
 let score q (a : Pack.answer) =

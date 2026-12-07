@@ -39,8 +39,9 @@ When real modules land:
       on failure and keeps the previous pack; example file
       `data/example_custom_pack.txt`; tests in `test/test_bank.ml`).
 - [x] Check default pack names against Cornell's official pages (Dec 2026).
-- [ ] Gem answers with Colin (`Scoring.answer_count.gem`): needs a pack
-      syntax for marking a gem, agreed with Colin first.
+- [x] Gem answers: `answer: Name | count | nicknames | gem` (one per
+      question), passed to Colin's `Scoring` by `Session`; one gem per default
+      question (`test/test_pack.ml`, `test/test_stats.ml`).
 - [ ] More default questions (the default pack has 6, so a game is at most
       6 rounds).
 - [ ] Replace `Driver.builtin_prompts` as the source of truth (with Karan/Ryan:
@@ -48,23 +49,29 @@ When real modules land:
       `answer.count`).
 - [x] OUnit: valid packs load; malformed packs rejected; selection is seeded
       (`test/test_pack.ml`, 27 tests).
-- [ ] Personal statistics with Colin/Vinson once history saving exists.
+- [x] Personal statistics: `History` saves every finished game (default
+      `~/.cornellion_history`, or `$CORNELLION_HISTORY`); `App` rebuilds
+      Colin's `Profile` from it, announces new achievements, and the
+      Statistics screen shows real numbers (`test/test_stats.ml`). Written by
+      Gavin; Vinson (history owner) and Colin (Profile owner) to review.
 
 ### Vinson (vc377) — matcher + history
 
 - [x] Normalize typed input; nickname lookup.
 - [x] Integrate answer validation and return into game driver.
-- [ ] Save completed games to a history file in an agreed format.
+- [x] Save completed games to a history file (`lib/history.ml`, written by
+      Gavin for personal stats; please review the format).
 - [ ] Implement fuzzy matching with chosen method.
 - [x] OUnit: matching correctness.
-- [ ] OUnit: history round-trip.
+- [x] OUnit: history round-trip (`test/test_stats.ml`).
 
 ### Colin (czt4) — scoring + achievements + stats
 
 - [ ] Rarity tiers and points from simulated crowd frequencies.
 - [ ] Total score / depth and per-answer breakdown for results screen.
 - [ ] Achievements unlocked from performance.
-- [ ] Personal stats (best depth, average, games played) from history.
+- [x] Personal stats (best depth, average, games played) from history
+      (`App` uses `Profile.of_history` / `Profile.update`).
 - [ ] Replace fixed `points`/`rarity_label` in `Driver` and
       `Driver.placeholder_stats`.
 - [ ] OUnit: tier boundaries, depth, achievements, stats on fixed samples.
@@ -83,7 +90,7 @@ When real modules land:
 - [x] Scriptable `Terminal.io` and OUnit screen + scripted-game tests.
 - [x] Temporary `Driver` so the binary runs before other modules exist.
 - [ ] Wire real pack / matcher / scoring / session into `App` (drop stub driver).
-- [ ] Stats screen backed by real history aggregates (not placeholder).
+- [x] Stats screen backed by real history aggregates (not placeholder).
 - [ ] Custom bank flow once Gavin’s importer exists.
 - [ ] Timed-round UX once Karan’s Lwt session interrupts answer input.
 - [ ] Optional: richer TUI later (not required for MVP).

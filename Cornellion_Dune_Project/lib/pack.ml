@@ -11,6 +11,7 @@ type answer = {
   canonical : string;
   aliases : string list;
   count : int;
+  gem : bool;
 }
 
 type question = {
@@ -81,6 +82,8 @@ type draft = {
   d_names : (string * (string * int)) list;
       (** [clash_key] of every name and nickname used so far, mapped to the
           owning answer's name and line *)
+  d_gem : (string * int) option;
+      (** the question's gem answer and its line, once one is marked *)
 }
 
 type state = {
@@ -118,15 +121,25 @@ let parse_count line s =
 (** Parse the value of an [answer:] line and add it to draft [d]. *)
 let add_answer line d value =
   let fields = List.map String.trim (String.split_on_char '|' value) in
-  let canonical, count_s, alias_s =
+  let canonical, count_s, alias_s, gem_s =
     match fields with
-    | [ c; n ] -> (c, n, "")
-    | [ c; n; a ] -> (c, n, a)
+    | [ c; n ] -> (c, n, "", "")
+    | [ c; n; a ] -> (c, n, a, "")
+    | [ c; n; a; g ] -> (c, n, a, g)
     | [ _ ] ->
         fail line
           "answer needs a name and a count, like: answer: Okenshields | 62 | \
            Okies"
-    | _ -> fail line "answer has too many | separators (expected at most 2)"
+    | _ -> fail line "answer has too many | separators (expected at most 3)"
+  in
+  let gem =
+    match String.lowercase_ascii gem_s with
+    | "" -> false
+    | "gem" -> true
+    | _ ->
+        fail line
+          (Printf.sprintf "the field after the nicknames must be \"gem\", not %S"
+             gem_s)
   in
   if canonical = "" then fail line "answer name is empty";
   let count = parse_count line count_s in
@@ -156,11 +169,18 @@ let add_answer line d value =
                owner_line)
       | None -> ())
     names;
+  (match (gem, d.d_gem) with
+  | true, Some (other, other_line) ->
+      fail line
+        (Printf.sprintf "question %S already has a gem: %S on line %d" d.d_id
+           other other_line)
+  | _ -> ());
   let new_names = List.map (fun n -> (clash_key n, (canonical, line))) names in
   {
     d with
-    d_answers = { canonical; aliases; count } :: d.d_answers;
+    d_answers = { canonical; aliases; count; gem } :: d.d_answers;
     d_names = new_names @ d.d_names;
+    d_gem = (if gem then Some (canonical, line) else d.d_gem);
   }
 
 let handle_directive st line key value =
@@ -197,6 +217,7 @@ let handle_directive st line key value =
               d_prompt_line = 0;
               d_answers = [];
               d_names = [];
+              d_gem = None;
             };
       }
   | "prompt" -> (

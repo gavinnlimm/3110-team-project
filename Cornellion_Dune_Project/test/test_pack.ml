@@ -189,7 +189,7 @@ let test_error_bad_counts _ =
 let test_error_answer_shape _ =
   expect_error ~line:3 ~msg:"needs a name and a count" (q_header ^ "answer: A");
   expect_error ~line:3 ~msg:"too many | separators"
-    (q_header ^ "answer: A | 1 | x | y");
+    (q_header ^ "answer: A | 1 | x | gem | y");
   expect_error ~line:3 ~msg:"answer name is empty" (q_header ^ "answer:  | 1")
 
 let test_error_clashes _ =
@@ -290,6 +290,51 @@ let test_select_varies_with_seed _ =
   in
   assert_equal (all_ids p) firsts
 
+
+(* Gems: an optional fourth field "gem" (any capitalization), at most one per
+   question. *)
+let gem_of p qid name =
+  match Pack.find p qid with
+  | None -> assert_failure ("no question " ^ qid)
+  | Some q -> (
+      match List.find_opt (fun (a : Pack.answer) -> a.canonical = name) q.answers with
+      | Some a -> a.gem
+      | None -> assert_failure ("no answer " ^ name))
+
+let test_gem_flags _ =
+  let p =
+    parse_ok
+      (q_header ^ "answer: A | 5 | a1\nanswer: B | 2 | | GEM\n"
+     ^ "question: r\nprompt: R\nanswer: D | 3 | d1 | gem\nanswer: E | 1\n")
+  in
+  assert_equal false (gem_of p "q" "A");
+  assert_equal true (gem_of p "q" "B");
+  assert_equal true (gem_of p "r" "D");
+  assert_equal false (gem_of p "r" "E");
+  (* The empty nickname field before "gem" gives no nicknames. *)
+  match Pack.find p "q" with
+  | Some q ->
+      let b = List.nth q.answers 1 in
+      assert_equal [] b.aliases
+  | None -> assert_failure "no q"
+
+let test_gem_errors _ =
+  expect_error ~line:3 ~msg:"must be \"gem\", not \"shiny\""
+    (q_header ^ "answer: A | 1 | a | shiny");
+  expect_error ~line:4 ~msg:"question \"q\" already has a gem: \"A\" on line 3"
+    (q_header ^ "answer: A | 1 | | gem\nanswer: B | 1 | | gem");
+  (* One gem in each of two questions is fine. *)
+  ignore
+    (parse_ok
+       (q_header ^ "answer: A | 1 | | gem\nquestion: r\nprompt: R\nanswer: B | 1 | | gem"))
+
+let test_default_one_gem_each _ =
+  List.iter
+    (fun (q : Pack.question) ->
+      let gems = List.filter (fun (a : Pack.answer) -> a.gem) q.answers in
+      assert_equal ~msg:q.id ~printer:string_of_int 1 (List.length gems))
+    (Pack.questions (Pack.default ()))
+
 let suite =
   "pack"
   >::: [
@@ -309,6 +354,9 @@ let suite =
          "error_bad_ids" >:: test_error_bad_ids;
          "error_bad_counts" >:: test_error_bad_counts;
          "error_answer_shape" >:: test_error_answer_shape;
+         "gem_flags" >:: test_gem_flags;
+         "gem_errors" >:: test_gem_errors;
+         "default_one_gem_each" >:: test_default_one_gem_each;
          "error_clashes" >:: test_error_clashes;
          "error_pack_directive" >:: test_error_pack_directive;
          "error_empty" >:: test_error_empty;

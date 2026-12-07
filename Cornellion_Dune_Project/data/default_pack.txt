@@ -4,7 +4,9 @@
 # Counts are a simulated crowd of 300 answers per question: how many of 300
 # Cornell students we expect to give each answer. They were drafted with AI
 # assistance and reviewed by hand; adjust them as the team collects real
-# answers. Lower count = rarer answer = more points. Questions with extra
+# answers. Lower count = rarer answer = more points.
+# Each question has one hand-picked gem (marked "| gem"): a real but
+# overlooked answer that always scores the top tier, Ezra (100 points). Questions with extra
 # answers added later (library, college, buildings, dorms) total a little
 # over 300; that is fine, because rarity is a share of each question's total.
 #
@@ -21,7 +23,7 @@ prompt: Name a Cornell all-you-care-to-eat dining hall
 answer: Okenshields | 62 | Okies, Okenshield's, Okenshield
 answer: Morrison Dining | 54 | Morrison, Toni Morrison Dining
 answer: North Star Dining Room | 38 | North Star, Appel, Appel Dining
-answer: Risley Dining Room | 30 | Risley, Risley Dining
+answer: Risley Dining Room | 30 | Risley, Risley Dining | gem
 answer: Becker House Dining | 28 | Becker, Becker House
 answer: Cook House Dining | 24 | Cook, Cook House
 answer: Rose House Dining | 22 | Rose, Rose House
@@ -42,7 +44,7 @@ answer: Kimball Hall | 12 | Kimball
 answer: Thurston Hall | 10 | Thurston
 answer: Snee Hall | 8 | Snee
 answer: Bard Hall | 6 | Bard
-answer: Grumman Hall | 6 | Grumman
+answer: Grumman Hall | 6 | Grumman | gem
 
 question: tradition
 prompt: Name a Cornell tradition
@@ -50,7 +52,7 @@ answer: Slope Day | 120 | Slopeday
 answer: Dragon Day | 72 | Dragonday
 answer: Chimes Concert | 30 | Chimes, Cornell Chimes
 answer: Zinck's Night | 24 | Zincks Night, Zinck's, Zincks
-answer: Fish Throw at the Harvard Hockey Game | 22 | Fish Throw, Throwing Fish, Fish Toss
+answer: Fish Throw at the Harvard Hockey Game | 22 | Fish Throw, Throwing Fish, Fish Toss | gem
 answer: Homecoming | 20
 answer: Convocation | 12 | Senior Convocation
 
@@ -70,7 +72,7 @@ answer: Engineering Library | 16 | Engineering Lib
 answer: Management Library | 10 | Johnson Library, Sage Hall Library
 answer: Cox Library of Music and Dance | 8 | Cox Library, Music Library, Cox Music Library
 answer: Clark Physical Sciences Library | 8 | Clark Library, Physical Sciences Library, PSL
-answer: Flower-Sprecher Veterinary Library | 8 | Flower Sprecher, Vet Library, Veterinary Library
+answer: Flower-Sprecher Veterinary Library | 8 | Flower Sprecher, Vet Library, Veterinary Library | gem
 answer: Africana Library | 6 | Africana, Clarke Africana Library
 
 question: college
@@ -84,7 +86,7 @@ answer: College of Human Ecology | 22 | Human Ecology, HumEc
 answer: SC Johnson College of Business | 8 | SC Johnson, Johnson College of Business, College of Business, Cornell Business
 answer: Dyson School | 18 | Dyson, Dyson School of Applied Economics and Management
 answer: College of Architecture, Art, and Planning | 10 | AAP, Architecture Art and Planning
-answer: Brooks School of Public Policy | 6 | Brooks, Brooks School, Public Policy
+answer: Brooks School of Public Policy | 6 | Brooks, Brooks School, Public Policy | gem
 answer: Bowers College of Computing and Information Science | 4 | Bowers, Bowers CIS, CIS
 
 question: north-campus-dorm
@@ -101,6 +103,6 @@ answer: Ganedago Hall | 16 | Ganedago, Ganędagǫ: Hall, Ganędagǫ:
 answer: Barbara McClintock Hall | 14 | McClintock, McClintock Hall
 answer: Hu Shih Hall | 12 | Hu Shih
 answer: Ruth Bader Ginsburg Hall | 14 | RBG, RBG Hall, Ginsburg, Ginsburg Hall
-answer: Low Rise 6 | 6 | LR6, Low Rise Six, Low-Rise 6
+answer: Low Rise 6 | 6 | LR6, Low Rise Six, Low-Rise 6 | gem
 answer: Low Rise 7 | 8 | LR7, Low Rise Seven, Low-Rise 7
 answer: Jameson Hall | 4 | Jameson

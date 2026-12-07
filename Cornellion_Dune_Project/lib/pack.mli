@@ -6,15 +6,14 @@
     - Backup: Karan (km2253)
 
     {2 Status}
-    MS2: pack file format, parser with line-numbered errors, the built-in
-    default pack ([data/default_pack.txt]), file loading, and seeded selection
-    without repeats are implemented and tested ([test/test_pack.ml]).
+    Pack file format, parser with line-numbered errors, the built-in default
+    pack ([data/default_pack.txt]), file loading, seeded selection without
+    repeats, and hand-picked gem answers are implemented and tested
+    ([test/test_pack.ml]). Custom packs load from the Question bank menu
+    ([App]). [Session] uses [select] and passes [gem] to [Scoring].
 
     {2 Remaining work}
-    - Gavin: custom-pack import from the terminal "Question bank" menu (with
-      Ryan); personal statistics (with Colin, Vinson).
-    - Karan: call [select] from the game session instead of the temporary
-      [Driver] rotation.
+    - Gavin: more questions in the default pack.
     - Vinson: match typed input against [answer.canonical] and
       [answer.aliases]. This module only lowercases and trims when it checks
       for clashes; full normalization and typo tolerance belong to the matcher.
@@ -30,7 +29,8 @@
     - Every answer count is at least 1, so [total_count q > 0].
     - Within one question, no two answers share a name or nickname, compared
       case-insensitively after trimming. This keeps the matcher from having to
-      choose between two answers for the same typed text. *)
+      choose between two answers for the same typed text.
+    - Within one question, at most one answer is a [gem]. *)
 
 (** {1 Types} *)
 
@@ -44,6 +44,10 @@ type answer = private {
   count : int;
       (** Simulated number of players who gave this answer; at least 1. Lower
           counts mean rarer answers. *)
+  gem : bool;
+      (** Whether the pack hand-picked this answer as its question's gem. A gem
+          always scores the top tier (Ezra) no matter its count. At most one
+          answer per question is a gem. *)
 }
 
 (** One prompt and its valid answers. *)

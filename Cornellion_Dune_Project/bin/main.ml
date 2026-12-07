@@ -5,7 +5,9 @@
     - Backup: Colin (czt4)
 
     {2 Status}
-    Starts the interactive [App] loop on real stdin/stdout.
+    Starts the interactive [App] loop on real stdin/stdout, saving finished
+    games to [History.default_path ()] (override with the
+    [CORNELLION_HISTORY] environment variable).
 
     {2 Remaining work (by owner)}
     - Ryan: keep this thin; configuration flags (seed, pack path, history path)
@@ -19,4 +21,4 @@
 
 open Cornellion_Dune_Project
 
-let () = App.run Terminal.stdio
+let () = App.run ~history:(History.default_path ()) Terminal.stdio
