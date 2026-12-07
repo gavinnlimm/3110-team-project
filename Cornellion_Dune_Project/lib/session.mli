@@ -6,14 +6,14 @@
     - Backup: Ryan (rls494)
 
     {2 Status}
-    Implements [Driver.Game_driver], so [App] runs real games through it. A
-    game draws its questions with [Pack.select], matches each typed answer
-    against the question's names and nicknames using [Matcher]'s
-    normalization, scores accepted answers with [Scoring.rate_prompt], and
-    records every round for the results screen and [Profile]. MS3 adds the
-    time limit: [time_out] and [submit_timed] decide what a round is worth
-    when time runs out, and [Timer] does the waiting. Tested in
-    [test/test_session.ml] and [test/test_timer.ml].
+    Implements [Game_driver], so [App.play_with_pack] / [Terminal.run_play_session]
+    can drive real games. A game draws its questions with [Pack.select], matches
+    each typed answer against the question's names and nicknames using
+    [Matcher]'s normalization, scores accepted answers with
+    [Scoring.rate_prompt], and records every round for the results screen and
+    [Profile]. MS3 adds the time limit: [time_out] and [submit_timed] decide
+    what a round is worth when time runs out, and [Timer] does the waiting.
+    Tested in [test/test_session.ml] and [test/test_timer.ml].
 
     {2 Remaining work}
     - Karan: switch matching to Vinson's fuzzy matcher once it lands.
@@ -32,7 +32,17 @@
 
     See [docs/FUTURE_WORK.md]. *)
 
-include Driver.Game_driver
+(** Shared shape used by [App] and [Terminal.run_play_session]. *)
+module type Game_driver = sig
+  type t
+
+  val start : seed:int -> t
+  val current_prompt : t -> Terminal.prompt_view option
+  val submit : t -> string -> Terminal.feedback_view * t
+  val results : t -> Terminal.game_results
+end
+
+include Game_driver
 (** [start ~seed] begins a game of [rounds_per_game] rounds from the default
     pack. [current_prompt s] is the prompt to answer now, or [None] once the
     game is over. [submit s typed] scores [typed] for the current prompt and
@@ -45,7 +55,7 @@ val rounds_per_game : int
 
 val start_with : seed:int -> rounds:int -> Pack.t -> t
 (** [start_with ~seed ~rounds pack] begins a game of [min rounds (Pack.size
-    pack)] questions from [pack]. Used by tests and, later, by custom packs.
+    pack)] questions from [pack]. Used by tests and custom packs.
     Raises [Invalid_argument] if [rounds < 0]. *)
 
 val is_over : t -> bool

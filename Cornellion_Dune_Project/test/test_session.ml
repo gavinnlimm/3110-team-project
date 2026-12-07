@@ -348,7 +348,7 @@ let test_scripted_game_through_app _ =
       0 qs
   in
   let io, get_out = make_io typed in
-  let r = App.play_with_driver io ~seed:7 (module Session) in
+  let r = App.play_with_pack io ~seed:7 (Pack.default ()) in
   let out = get_out () in
   assert_equal ~printer:string_of_int (expected_points * 10) r.total_depth;
   assert_bool "feedback shown" (has_substr out "Accepted");
@@ -356,9 +356,8 @@ let test_scripted_game_through_app _ =
     (has_substr out (Printf.sprintf "Total depth: %d" (expected_points * 10)))
 
 let test_menu_play_uses_session _ =
-  (* Play, seed 0, five wrong answers, then Quit. The temporary Driver's
-     prompts are different, so seeing a real pack prompt shows Play runs a
-     Session. *)
+  (* Play, seed 0, five wrong answers, then Quit. Seeing a real pack prompt
+     shows Play runs a Session. *)
   let first = List.hd (Pack.select ~seed:0 ~count:5 (Pack.default ())) in
   let io, get_out = make_io [ "1"; "0"; "a"; "b"; "c"; "d"; "e"; "4" ] in
   App.run io;

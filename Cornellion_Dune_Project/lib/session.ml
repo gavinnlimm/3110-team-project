@@ -5,6 +5,15 @@
     question, and finished rounds are kept newest first so adding one is
     constant time; [results] puts them back in order. *)
 
+module type Game_driver = sig
+  type t
+
+  val start : seed:int -> t
+  val current_prompt : t -> Terminal.prompt_view option
+  val submit : t -> string -> Terminal.feedback_view * t
+  val results : t -> Terminal.game_results
+end
+
 type t = {
   seed : int;
   total : int;  (** number of questions in this game *)

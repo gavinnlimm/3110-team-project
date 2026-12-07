@@ -9,21 +9,16 @@ point here; keep them in sync when ownership changes.
 | Area | Primary | Backup | Status |
 | --- | --- | --- | --- |
 | Question bank / packs / selection | Gavin (gl568) | Karan | `Pack` used by `Session`; custom packs load from the Question bank menu (MS3); default pack facts checked |
-| Answer matching + game history I/O | Vinson (vc377) | Gavin | Not started (exact/alias stub in `Driver`) |
-| Crowd rarity scoring + achievements + stats | Colin (czt4) | Vinson | Not started (fixed points + `placeholder_stats`) |
+| Answer matching + game history I/O | Vinson (vc377) | Gavin | Exact/alias matcher + `History` wired; fuzzy matching still open |
+| Crowd rarity scoring + achievements + stats | Colin (czt4) | Vinson | Frequency scoring + `Profile` wired through `Session` / `App` |
 | Game sessions / timed rounds | Karan (km2253) | Ryan | `Session` runs every game; 20-second timed rounds via `Timer` (MS3) |
-| Terminal UI + integration | Ryan (rls494) | Colin | WIP — screens + scriptable I/O shipped |
+| Terminal UI + integration | Ryan (rls494) | Colin | Done — screens + `App.play_with_pack` on Session/History/Timer |
 
 ## Cross-cutting integration seam
 
-`Driver.Game_driver` / `Terminal.Session` is the intended boundary between UI and
-game logic. `App.play_with_driver` packs any module matching that shape.
-
-When real modules land:
-
-1. Adapt Karan’s session (or a thin adapter) to `Game_driver` / `Session`.
-2. Point `App` at that module instead of the temporary `Driver` implementation.
-3. Delete or shrink `lib/driver.ml` so it no longer owns pack/match/score logic.
+`Terminal.Session` / `Session.Game_driver` is the boundary between UI and game
+logic. `App.play_with_pack` starts a `Session` and runs either
+`Terminal.run_play_session` (untimed) or `Timer.play` (timed).
 
 ## By owner
 
@@ -44,11 +39,10 @@ When real modules land:
       question (`test/test_pack.ml`, `test/test_stats.ml`).
 - [ ] More default questions (the default pack has 6, so a game is at most
       6 rounds).
-- [ ] Replace `Driver.builtin_prompts` as the source of truth (with Karan/Ryan:
-      session uses `Pack.select`; points come from Colin’s scoring of
-      `answer.count`).
+- [x] Session uses `Pack.select`; points come from Colin’s scoring of
+      `answer.count` (stub Driver retired).
 - [x] OUnit: valid packs load; malformed packs rejected; selection is seeded
-      (`test/test_pack.ml`, 27 tests).
+      (`test/test_pack.ml`).
 - [x] Personal statistics: `History` saves every finished game (default
       `~/.cornellion_history`, or `$CORNELLION_HISTORY`); `App` rebuilds
       Colin's `Profile` from it, announces new achievements, and the
@@ -67,14 +61,15 @@ When real modules land:
 
 ### Colin (czt4) — scoring + achievements + stats
 
-- [ ] Rarity tiers and points from simulated crowd frequencies.
-- [ ] Total score / depth and per-answer breakdown for results screen.
-- [ ] Achievements unlocked from performance.
+- [x] Rarity tiers and points from simulated crowd frequencies.
+- [x] Total score / depth and per-answer breakdown for results screen.
+- [x] Achievements unlocked from performance.
 - [x] Personal stats (best depth, average, games played) from history
       (`App` uses `Profile.of_history` / `Profile.update`).
-- [ ] Replace fixed `points`/`rarity_label` in `Driver` and
-      `Driver.placeholder_stats`.
-- [ ] OUnit: tier boundaries, depth, achievements, stats on fixed samples.
+- [x] Live path no longer uses fixed Driver points / `placeholder_stats`
+      (demo helpers may still exist in `Scoring` / `Pack` for older tests).
+- [x] OUnit: tier boundaries, depth, achievements, stats on fixed samples
+      (`test/test_scoring.ml`).
 
 ### Karan (km2253) — game sessions
 
@@ -87,29 +82,29 @@ When real modules land:
       the Lwt we planned at MS2: it only waits on one input and needs no extra
       package. Only timed when stdin is a terminal, so piped/scripted games
       are unchanged.
-- [x] Replace `Driver` session state / `order_prompts` rotation (`App` plays
-      `Session`).
+- [x] Replace stub session / `order_prompts` rotation (`App` plays `Session`).
 - [x] OUnit: full games with fixed seed and fixed answers
-      (`test/test_session.ml`, 25 tests); timed behavior with a scripted
-      reader (`test/test_timer.ml`, 16 tests).
+      (`test/test_session.ml`); timed behavior with a scripted reader
+      (`test/test_timer.ml`).
 - [ ] Use Vinson's fuzzy matcher in `Session.match_answer` once it lands.
 
 ### Ryan (rls494) — terminal + integration
 
 - [x] Main menu, prompt, feedback, results, stats/bank scaffolds.
 - [x] Scriptable `Terminal.io` and OUnit screen + scripted-game tests.
-- [x] Temporary `Driver` so the binary runs before other modules exist.
-- [ ] Wire real pack / matcher / scoring / session into `App` (drop stub driver).
+- [x] Temporary Driver retired; `App` uses `Session` / `Timer` only.
+- [x] Wire real pack / matcher / scoring / session into `App`.
 - [x] Stats screen backed by real history aggregates (not placeholder).
-- [ ] Custom bank flow once Gavin’s importer exists.
+- [x] Custom bank flow (`Pack.load_file` via Question bank menu).
 - [x] Timed-round UX: the prompt shows the limit; "Time's up!" then Enter to
       continue (`Timer.play`, written by Karan for MS3).
 - [ ] Optional: richer TUI later (not required for MVP).
 
 ## Shared polish (anyone / after core modules)
 
-- [ ] Persist every completed game immediately after results.
-- [ ] Show achievements on results or stats when Colin unlocks them.
-- [ ] End-to-end tests that use **real** modules with fixed seed + answers,
-      keeping the scripted-`io` pattern from `test/test_terminal.ml`.
+- [x] Persist every completed game immediately after results (`History.append`
+      in `App.record`).
+- [x] Announce achievements after a game; stats via `Profile.to_stats_view`.
+- [x] End-to-end tests that use **real** modules with fixed seed + answers
+      (`test/test_terminal.ml`, `test/test_session.ml`, `test/test_stats.ml`).
 - [ ] Announce `.mli` changes in the team chat before merge (team contract).

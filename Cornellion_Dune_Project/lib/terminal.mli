@@ -6,21 +6,13 @@
 
     {2 Status}
     Presentation only: view models, pure string renderers, and helpers that
-    read/write through an injectable [io] record. Game logic (matching,
-    scoring, sessions, packs) must stay out of this module and enter via
-    [Session] / [Driver.Game_driver].
+    read/write through an injectable [io] record. Game logic stays out of this
+    module and enters via [Session] / [Terminal.Session]. Timed rounds are
+    handled by [Timer], which uses these renderers.
 
-    {2 Remaining work (by owner)}
-    - Ryan: keep renderers stable; add timed-round UX hooks when Karan’s Lwt
-      session can interrupt [read_answer]; optional richer TUI later.
-    - Gavin: map pack prompts into [prompt_view]; drive bank menu from real
-      default/custom loaders (UI already has [render_bank_menu]).
-    - Vinson: map matcher outcomes into [feedback_view] /
-      [round_result.understood_as].
-    - Colin: map rarity tiers/points into [feedback_view] / [round_result];
-      fill [stats_view] from real aggregates (not placeholder notes).
-    - Karan: implement [Session] (or adapt to it) so [run_play_session] drives
-      the real engine; timeouts should produce 0-point feedback.
+    {2 Remaining work}
+    - Optional richer TUI later (not required for MVP).
+    - Fuzzy-match feedback copy if Vinson changes understanding labels.
 
     See [docs/FUTURE_WORK.md]. *)
 
@@ -61,16 +53,16 @@ type round_result = {
 type game_results = {
   seed : int;
   rounds : round_result list;
-  total_depth : int;  (** sum of points across rounds *)
+  total_depth : int;
+      (** meters of depth for the game ([Scoring.depth] of [rounds]) *)
 }
 
-(** Personal statistics screen data. Until the history module lands, callers may
-    pass empty/placeholder values. *)
+(** Personal statistics screen data (from [Profile.to_stats_view]). *)
 type stats_view = {
   games_played : int;
   best_depth : int;
   average_depth : float;
-  note : string option;  (** optional scaffold message *)
+  note : string option;
 }
 
 (** Top-level menu selections. *)
@@ -80,7 +72,7 @@ type menu_choice =
   | Bank
   | Quit
 
-(** Question-bank menu selections (scaffold for future pack loading). *)
+(** Question-bank menu selections. *)
 type bank_choice =
   | Default_bank
   | Custom_bank
@@ -95,7 +87,7 @@ val render_main_menu : unit -> string
 (** Title + numbered options for Play, Stats, Question bank, Quit. *)
 
 val render_bank_menu : unit -> string
-(** Default vs custom question-bank selection (custom is a future stub). *)
+(** Default vs custom question-bank selection. *)
 
 val render_prompt : prompt_view -> string
 (** Round header and prompt text asking for an answer. *)
@@ -144,8 +136,7 @@ val read_answer : io -> string option
 val read_seed : io -> int
 (** Ask for a game seed; default [0] on blank/EOF/invalid input. *)
 
-(** Minimal session driver used by [run_play_session]. Real game sessions should
-    implement this shape (or adapt into it) when their module lands. *)
+(** Minimal session shape used by [run_play_session]. [Session] implements it. *)
 module type Session = sig
   type t
 

@@ -1,19 +1,12 @@
-(** OUnit tests for Terminal screens and a scripted game via [Driver].
+(** OUnit tests for Terminal screens and App e2e on the real Session stack.
 
     {2 Ownership}
     - Primary: Ryan (rls494)
     - Backup: Colin (czt4)
 
-    {2 Status}
-    Covers pure renderers, menu parsing, scripted full game / reject path, and
-    basic [App] menu flows using the temporary [Driver].
-
-    {2 Remaining work (by owner)}
-    - Ryan: keep scripted-[io] tests; once real modules land, add a parallel
-      end-to-end suite that packs Karan’s session (with Gavin/Vinson/Colin
-      behind it) instead of only [Driver].
-    - Karan / Gavin / Vinson / Colin: provide fixed-seed fixtures their modules
-      can run under the same scripted-[io] pattern.
+    Covers pure renderers, menu parsing, and scripted games via
+    [App.play_with_pack] / [App.run_with_pack] (untimed). Timed rounds are
+    covered in [test/test_timer.ml].
 
     See [docs/FUTURE_WORK.md]. *)
 
@@ -52,6 +45,30 @@ let make_io inputs =
     }
   in
   (io, fun () -> Buffer.contents out)
+
+(** Three-question fixture. Hand tiers (total 100): Apple 50% Common 10;
+    Cherry 15% Uncommon 30; Elderberry 1% Grad Student 85. *)
+let fixture_pack =
+  match
+    Pack.of_string
+      {|pack: Terminal fixture
+question: fruit
+prompt: Name a fruit
+answer: Apple | 50 | Apples
+answer: Cherry | 15
+answer: Elderberry | 1
+question: color
+prompt: Name a color
+answer: Red | 90
+answer: Blue | 10 | Navy
+question: planet
+prompt: Name a planet
+answer: Earth | 75
+answer: Mars | 25
+|}
+  with
+  | Ok p -> p
+  | Error e -> failwith (Pack.error_to_string e)
 
 let prompt_sample : Terminal.prompt_view =
   { index = 1; total = 3; text = "Name a Cornell dining hall" }
@@ -166,30 +183,43 @@ let test_read_menu_invalid_then_valid _ =
   assert_equal Terminal.Play choice;
   assert_bool "retry message" (has_substr (get_out ()) "Invalid choice")
 
-let test_full_scripted_game _ =
-  (* seed 0 → builtin order: dining, eng quad, tradition *)
-  let answers = [ "Okies"; "Upson Hall"; "Dragon Day" ] in
-  let io, get_out = make_io answers in
-  let results =
-    App.play_with_driver io ~seed:0 (module Driver)
+let typed_and_expected seed =
+  let qs = Pack.select ~seed ~count:3 fixture_pack in
+  let typed, points, understood =
+    List.fold_left
+      (fun (ts, ps, us) (q : Pack.question) ->
+        match q.prompt with
+        | "Name a fruit" -> ("Elderberry" :: ts, 85 :: ps, "Elderberry" :: us)
+        | "Name a color" -> ("Navy" :: ts, 30 :: ps, "Blue" :: us)
+        | "Name a planet" -> ("Mars" :: ts, 30 :: ps, "Mars" :: us)
+        | p -> failwith ("unexpected prompt: " ^ p))
+      ([], [], []) qs
   in
+  (List.rev typed, List.rev points, List.rev understood)
+
+let test_full_scripted_game _ =
+  let typed, expected_points, expected_names = typed_and_expected 0 in
+  let total_pts = List.fold_left ( + ) 0 expected_points in
+  let io, get_out = make_io typed in
+  let results = App.play_with_pack io ~seed:0 fixture_pack in
   let out = get_out () in
   assert_equal 3 (List.length results.Terminal.rounds);
-  assert_equal 5 (List.nth results.rounds 0).points;
-  assert_equal 10 (List.nth results.rounds 1).points;
-  assert_equal 14 (List.nth results.rounds 2).points;
-  assert_equal 29 results.total_depth;
-  assert_equal (Some "Okenshields") (List.nth results.rounds 0).understood_as;
-  assert_equal (Some "Upson Hall") (List.nth results.rounds 1).understood_as;
-  assert_equal (Some "Dragon Day") (List.nth results.rounds 2).understood_as;
+  List.iteri
+    (fun i pts -> assert_equal pts (List.nth results.rounds i).points)
+    expected_points;
+  List.iteri
+    (fun i name ->
+      assert_equal (Some name) (List.nth results.rounds i).understood_as)
+    expected_names;
+  assert_equal (total_pts * Scoring.meters_per_point) results.total_depth;
   assert_bool "feedback shown" (has_substr out "Accepted");
-  assert_bool "results shown" (has_substr out "Total depth: 29")
+  assert_bool "results shown"
+    (has_substr out
+       (Printf.sprintf "Total depth: %d" (total_pts * Scoring.meters_per_point)))
 
 let test_rejected_answer_path _ =
   let io, get_out = make_io [ "totally fake"; "zzz"; "still wrong" ] in
-  let results =
-    App.play_with_driver io ~seed:0 (module Driver)
-  in
+  let results = App.play_with_pack io ~seed:0 fixture_pack in
   let out = get_out () in
   assert_equal 0 results.total_depth;
   List.iter
@@ -200,14 +230,12 @@ let test_rejected_answer_path _ =
   assert_bool "rejection shown" (has_substr out "Not accepted")
 
 let test_seed_rotates_prompt_order _ =
-  let state0 = Driver.start ~seed:0 in
-  let state1 = Driver.start ~seed:1 in
-  let p0 = Driver.current_prompt state0 in
-  let p1 = Driver.current_prompt state1 in
-  match (p0, p1) with
-  | Some a, Some b ->
-      assert_bool "seed changes first prompt" (a.text <> b.text)
-  | _ -> assert_failure "expected prompts"
+  let texts seed =
+    List.map
+      (fun (q : Pack.question) -> q.prompt)
+      (Pack.select ~seed ~count:3 fixture_pack)
+  in
+  assert_bool "seed changes order" (texts 0 <> texts 1)
 
 let test_app_quit _ =
   let io, get_out = make_io [ "4" ] in
@@ -220,6 +248,15 @@ let test_app_stats_then_quit _ =
   let out = get_out () in
   assert_bool "stats" (has_substr out "Statistics");
   assert_bool "no games yet" (has_substr out "Games played: 0");
+  assert_bool "goodbye" (has_substr out "Goodbye!")
+
+let test_app_play_then_stats _ =
+  (* Play seed 0 with three wrong answers on the fixture, then Stats, Quit. *)
+  let io, get_out = make_io [ "1"; "0"; "x"; "y"; "z"; "2"; "4" ] in
+  App.run_with_pack io fixture_pack;
+  let out = get_out () in
+  assert_bool "results" (has_substr out "Total depth: 0");
+  assert_bool "stats after play" (has_substr out "Games played: 1");
   assert_bool "goodbye" (has_substr out "Goodbye!")
 
 let suite =
@@ -239,6 +276,7 @@ let suite =
          "seed_rotates_prompt_order" >:: test_seed_rotates_prompt_order;
          "app_quit" >:: test_app_quit;
          "app_stats_then_quit" >:: test_app_stats_then_quit;
+         "app_play_then_stats" >:: test_app_play_then_stats;
        ]
 
 let () = run_test_tt_main suite

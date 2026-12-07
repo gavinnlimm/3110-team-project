@@ -1,25 +1,7 @@
 (** Application loop: menus + play-session wiring for Cornell Krillion.
 
-    See [app.mli] and [docs/FUTURE_WORK.md] for ownership and remaining
-    integration work. Keep screen code in [Terminal]; keep temporary game logic
-    out of this file—swap the packed [Driver] module when real engines land. *)
-
-let play_with_driver (type a) (io : Terminal.io) ~seed
-    (module D : Driver.Game_driver with type t = a) =
-  let session = D.start ~seed in
-  let module S = struct
-    type t = a
-
-    let current_prompt = D.current_prompt
-    let submit = D.submit
-    let results = D.results
-  end in
-  let results =
-    Terminal.run_play_session io (module S : Terminal.Session with type t = a)
-      session
-  in
-  Terminal.print_screen io (Terminal.render_results results);
-  results
+    See [app.mli] and [docs/FUTURE_WORK.md]. Keep screen code in [Terminal];
+    games go through [play_with_pack] → [Session] / [Timer]. *)
 
 (** [describe p] is a one-line summary of pack [p] for the bank screens. *)
 let describe p =
