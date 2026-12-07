@@ -14,9 +14,6 @@
 
     {2 Remaining work}
     - Gavin: more questions in the default pack.
-    - Vinson: match typed input against [answer.canonical] and
-      [answer.aliases]. This module only lowercases and trims when it checks
-      for clashes; full normalization and typo tolerance belong to the matcher.
     - Colin: compute rarity from [answer.count] and [total_count].
 
     See [docs/FUTURE_WORK.md] and [docs/PACK_FORMAT.md].

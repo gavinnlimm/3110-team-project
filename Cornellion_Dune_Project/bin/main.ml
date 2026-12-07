@@ -6,9 +6,9 @@
 
     {2 Status}
     Starts the interactive [App] loop on real stdin/stdout, saving finished
-    games to [History.default_path ()] (override with the
-    [CORNELLION_HISTORY] environment variable). Rounds are timed by
-    [Timer.terminal] when stdin is a terminal.
+    games to [History.default_path ()] (override with the [CORNELLION_HISTORY]
+    environment variable). Rounds are timed by [Timer.terminal] when stdin is a
+    terminal.
 
     Keep this file thin; optional CLI flags (seed, pack path, history path)
     can be added later without putting game logic here.
