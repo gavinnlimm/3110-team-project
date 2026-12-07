@@ -83,19 +83,19 @@ let play_round (q : Pack.question) typed =
   in
   (feedback, round)
 
+(** [no_points typed] is the feedback for a round that earns nothing. *)
+let no_points typed =
+  {
+    Terminal.accepted = false;
+    typed;
+    understood_as = None;
+    points = 0;
+    rarity_label = None;
+  }
+
 let submit s typed =
   match s.remaining with
-  | [] ->
-      let feedback =
-        {
-          Terminal.accepted = false;
-          typed;
-          understood_as = None;
-          points = 0;
-          rarity_label = None;
-        }
-      in
-      (feedback, s)
+  | [] -> (no_points typed, s)
   | q :: rest ->
       let feedback, round = play_round q typed in
       (feedback, { s with remaining = rest; played = round :: s.played })
@@ -103,3 +103,28 @@ let submit s typed =
 let results s =
   let rounds = List.rev s.played in
   { Terminal.seed = s.seed; rounds; total_depth = Scoring.depth rounds }
+
+(** {1 Time limit} *)
+
+let time_limit = 20.0
+let timeout_text = "(time ran out)"
+let in_time elapsed = elapsed <= time_limit
+
+let time_out s =
+  match s.remaining with
+  | [] -> (no_points timeout_text, s)
+  | q :: rest ->
+      let round =
+        {
+          Terminal.prompt_text = q.Pack.prompt;
+          typed = timeout_text;
+          understood_as = None;
+          points = 0;
+          rarity_label = None;
+        }
+      in
+      let s' = { s with remaining = rest; played = round :: s.played } in
+      (no_points timeout_text, s')
+
+let submit_timed s ~elapsed typed =
+  if in_time elapsed then submit s typed else time_out s
