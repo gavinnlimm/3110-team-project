@@ -84,6 +84,11 @@ let play_with_pack (io : Terminal.io) ~seed pack =
       session
   in
   Terminal.print_screen io (Terminal.render_results results);
+  Terminal.print_screen io
+    (Slope_view.render_slope
+       ~depth:(Scoring.depth results.rounds)
+       ~max_depth:(Scoring.max_depth (List.length results.rounds)));
+  Terminal.print_screen io (Slope_view.render_breakdown results);
   results
 
 (** [record io st g] adds finished game [g] to the profile, announces any
