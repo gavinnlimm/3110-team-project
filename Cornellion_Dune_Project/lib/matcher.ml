@@ -228,15 +228,6 @@ let find_match names_of answers typed =
 
 (** {1 Public matching functions} *)
 
-(** [find_answer prompt typed] is the unique best matching answer from the
-    legacy [prompt] for the input [typed], with exact normalized matches taking
-    priority over fuzzy matches.
-
-    Returns [None] if no unique eligible match exists. *)
-let find_answer (prompt : Pack.prompt_entry) typed =
-  let names_of (a : Pack.answer_entry) = a.canonical :: a.aliases in
-  find_match names_of prompt.answers typed
-
 (** [find_question_answer question typed] is the unique best matching answer
     from [question] for the input [typed], with exact normalized matches taking
     priority over fuzzy matches.

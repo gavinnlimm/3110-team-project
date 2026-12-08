@@ -6,20 +6,6 @@ open Cornellion_Dune_Project
 
 (** {1 Fixtures and helpers} *)
 
-let prompt : Pack.prompt_entry =
-  {
-    text = "Name a Cornell dining hall";
-    answers =
-      [
-        {
-          canonical = "Okenshields";
-          aliases = [ "Okies" ];
-          points = 5;
-          rarity_label = "Common";
-        };
-      ];
-  }
-
 let pack_of text =
   match Pack.of_string text with
   | Ok p -> p
@@ -37,10 +23,15 @@ let canonical_of q typed =
     (fun (a : Pack.answer) -> a.canonical)
     (Matcher.find_question_answer q typed)
 
-let legacy_canonical typed =
-  Option.map
-    (fun (a : Pack.answer_entry) -> a.canonical)
-    (Matcher.find_answer prompt typed)
+(** One-answer dining question used by the original MS2 matching tests. *)
+let fixture =
+  question
+    (pack_of
+       "question: dining\nprompt: Name a Cornell dining hall\n\
+        answer: Okenshields | 5 | Okies\n")
+    "dining"
+
+let fixture_canonical typed = canonical_of fixture typed
 
 let assert_match expected q typed =
   assert_equal
@@ -59,23 +50,23 @@ let assert_distance expected s t =
 (** {1 Original matching tests} *)
 
 let test_valid _ =
-  assert_equal (Some "Okenshields") (legacy_canonical "Okenshields")
+  assert_equal (Some "Okenshields") (fixture_canonical "Okenshields")
 
-let test_invalid _ = assert_equal None (legacy_canonical "McDonalds")
+let test_invalid _ = assert_equal None (fixture_canonical "McDonalds")
 
 let test_capitalization _ =
-  assert_equal (Some "Okenshields") (legacy_canonical "oKeNsHiElDs")
+  assert_equal (Some "Okenshields") (fixture_canonical "oKeNsHiElDs")
 
 let test_whitespace _ =
   assert_bool "Extra whitespace should be ignored"
     (Matcher.matches_alias "  UPSON   Hall  " "Upson Hall")
 
-let test_alias _ = assert_equal (Some "Okenshields") (legacy_canonical "okies")
+let test_alias _ = assert_equal (Some "Okenshields") (fixture_canonical "okies")
 
 let test_whitespace_answer _ =
-  assert_equal (Some "Okenshields") (legacy_canonical "  Okenshields  ")
+  assert_equal (Some "Okenshields") (fixture_canonical "  Okenshields  ")
 
-let test_empty _ = assert_equal None (legacy_canonical "")
+let test_empty _ = assert_equal None (fixture_canonical "")
 
 let test_punctuation _ =
   assert_bool "Punctuation should be ignored"
@@ -273,8 +264,8 @@ answer: Becket | 5
   (* Becker occurs first but Becket is the exact answer. *)
   assert_match (Some "Becket") q "Becket"
 
-let test_legacy_fuzzy_matching _ =
-  assert_equal (Some "Okenshields") (legacy_canonical "Okensheilds")
+let test_fixture_fuzzy_matching _ =
+  assert_equal (Some "Okenshields") (fixture_canonical "Okensheilds")
 
 (** {1 Test suite} *)
 
@@ -318,7 +309,7 @@ let suite =
          "normalized_exact_collision" >:: test_normalized_exact_collision;
          "length_thresholds" >:: test_length_thresholds;
          "exact_beats_fuzzy" >:: test_exact_beats_fuzzy;
-         "legacy_fuzzy_matching" >:: test_legacy_fuzzy_matching;
+         "fixture_fuzzy_matching" >:: test_fixture_fuzzy_matching;
        ]
 
 let () = run_test_tt_main suite

@@ -21,10 +21,15 @@ end <total depth>
     as [\\], [\t], [\r] and [\n], so any typed text round-trips exactly. *)
 
 val default_path : unit -> string
-(** [default_path ()] is where the game keeps its history: the value of the
-    [CORNELLION_HISTORY] environment variable if it is set and non-empty,
-    otherwise [.cornellion_history] in the home directory, or
-    [cornellion_history.txt] in the current directory if [HOME] is not set. *)
+(** [default_path ()] is where the game keeps its history:
+    [path_for ~override ~home] with the [CORNELLION_HISTORY] and [HOME]
+    environment variables. *)
+
+val path_for : override:string option -> home:string option -> string
+(** [path_for ~override ~home] is [override] if it is present and not blank,
+    otherwise [.cornellion_history] in directory [home], or
+    [cornellion_history.txt] in the current directory if [home] is absent or
+    empty. *)
 
 val to_string : Terminal.game_results list -> string
 (** [to_string games] is [games] in the history file format. *)

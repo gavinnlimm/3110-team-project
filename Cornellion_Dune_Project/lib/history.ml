@@ -2,13 +2,18 @@
 
 let header = "# Cornellion game history. One block per finished game.\n"
 
-let default_path () =
-  match Sys.getenv_opt "CORNELLION_HISTORY" with
+let path_for ~override ~home =
+  match override with
   | Some p when String.trim p <> "" -> p
   | _ -> (
-      match Sys.getenv_opt "HOME" with
+      match home with
       | Some h when h <> "" -> Filename.concat h ".cornellion_history"
       | _ -> "cornellion_history.txt")
+
+let default_path () =
+  path_for
+    ~override:(Sys.getenv_opt "CORNELLION_HISTORY")
+    ~home:(Sys.getenv_opt "HOME")
 
 (** {1 Escaping} *)
 

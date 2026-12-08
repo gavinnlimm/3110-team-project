@@ -260,6 +260,57 @@ let test_default_gem_in_session _ =
       assert_equal ~printer:string_of_int 100 s.points;
       assert_equal "Ezra" (Scoring.string_of_tier s.tier)
 
+(** {1 Gaps found by Bisect}
+
+    Coverage showed these paths never ran: where the history file lives,
+    Windows line endings, a bad trailing backslash, an unreadable file, and the
+    app failing to save. *)
+
+let test_default_path _ =
+  assert_equal "/tmp/my_history"
+    (History.path_for ~override:(Some "/tmp/my_history") ~home:(Some "/home/bear"));
+  assert_equal "/home/bear/.cornellion_history"
+    (History.path_for ~override:(Some "  ") ~home:(Some "/home/bear"));
+  assert_equal "/home/bear/.cornellion_history"
+    (History.path_for ~override:None ~home:(Some "/home/bear"));
+  assert_equal "cornellion_history.txt"
+    (History.path_for ~override:None ~home:(Some ""));
+  assert_equal "cornellion_history.txt" (History.path_for ~override:None ~home:None);
+  (* default_path is path_for on the real environment. *)
+  assert_equal
+    (History.path_for
+       ~override:(Sys.getenv_opt "CORNELLION_HISTORY")
+       ~home:(Sys.getenv_opt "HOME"))
+    (History.default_path ())
+
+let test_crlf_history _ =
+  let windows = "game 4\r\nround 30 P\tt\t+A\t+Freshman\r\nend 300\r\n" in
+  match History.of_string windows with
+  | Ok [ g ] ->
+      assert_equal ~printer:string_of_int 4 g.seed;
+      assert_equal (Some "Freshman") (List.hd g.rounds).rarity_label
+  | Ok _ -> assert_failure "expected one game"
+  | Error e -> assert_failure e
+
+let test_trailing_backslash _ =
+  expect_error "game 1\nround 10 a\\\tb\t-\t-\nend 0\n" "Line 2: bad escape";
+  expect_error "game 1\nround 10\nend 0\n" "Line 2: round needs points and four fields"
+
+let test_load_unreadable _ =
+  (* A directory exists but can't be read as a file. *)
+  match History.load (Filename.get_temp_dir_name ()) with
+  | Ok _ -> assert_failure "expected an error"
+  | Error e -> assert_bool e (contains e "cannot read history file")
+
+let test_app_cannot_save _ =
+  (* The folder doesn't exist, so loading finds no games but saving fails; the
+     game still finishes and the stats still count it. *)
+  let io, out = scripted (first_game_inputs @ [ "2"; "4" ]) in
+  App.run_with_pack ~history:"/no/such/dir/history.txt" io mini;
+  let o = out () in
+  assert_bool "warning" (contains o "Could not save this game: cannot save game history");
+  assert_bool "still counted" (contains o "Games played: 1")
+
 let suite =
   "personal stats, history and gems"
   >::: [
@@ -275,6 +326,11 @@ let suite =
          "bad_history_file" >:: test_bad_history_file;
          "gem_scores_ezra" >:: test_gem_scores_ezra;
          "default_gem_in_session" >:: test_default_gem_in_session;
+         "default_path" >:: test_default_path;
+         "crlf_history" >:: test_crlf_history;
+         "trailing_backslash" >:: test_trailing_backslash;
+         "load_unreadable" >:: test_load_unreadable;
+         "app_cannot_save" >:: test_app_cannot_save;
        ]
 
 let () = run_test_tt_main suite
