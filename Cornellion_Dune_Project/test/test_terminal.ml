@@ -222,6 +222,14 @@ let test_app_stats_then_quit _ =
   assert_bool "no games yet" (has_substr out "Games played: 0");
   assert_bool "goodbye" (has_substr out "Goodbye!")
 
+(* after a game, the slope picture and the breakdown are printed *)
+let test_slope_after_game _ =
+  let io, get_out = make_io [ "x"; "x"; "x"; "x"; "x" ] in
+  let _ = App.play_with_pack io ~seed:0 (Pack.default ()) in
+  let out = get_out () in
+  assert_bool "slope top" (has_substr out "McGraw Tower");
+  assert_bool "slope bottom" (has_substr out "West Campus")
+
 let suite =
   "terminal"
   >::: [
@@ -239,6 +247,7 @@ let suite =
          "seed_rotates_prompt_order" >:: test_seed_rotates_prompt_order;
          "app_quit" >:: test_app_quit;
          "app_stats_then_quit" >:: test_app_stats_then_quit;
+         "slope_after_game" >:: test_slope_after_game;
        ]
 
 let () = run_test_tt_main suite
