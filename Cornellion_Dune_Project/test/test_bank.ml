@@ -154,6 +154,18 @@ let test_example_pack_loads _ =
       assert_equal ~printer:string_of_int 3 (Pack.size p)
   | Error e -> assert_failure (Pack.error_to_string e)
 
+(* Gaps found by Bisect: the singular "1 question" message, and input ending
+   while the game is waiting for a path. *)
+let test_one_question_pack _ =
+  with_pack_file "question: q\nprompt: P\nanswer: A | 1\n" (fun path ->
+      let out = run_script [ "3"; "2"; path; "4" ] in
+      assert_bool "singular" (contains out "Loaded \"Untitled pack\" (1 question)."))
+
+let test_eof_at_path_prompt _ =
+  let out = run_script [ "3"; "2" ] in
+  assert_bool "asked for a path" (contains out "Path to a question pack file");
+  assert_bool "nothing loaded" (not (contains out "Loaded"))
+
 let suite =
   "question bank menu"
   >::: [
@@ -165,6 +177,8 @@ let suite =
          "custom_pack_persists_across_games" >:: test_custom_pack_persists_across_games;
          "back_keeps_pack" >:: test_back_keeps_pack;
          "example_pack_loads" >:: test_example_pack_loads;
+         "one_question_pack" >:: test_one_question_pack;
+         "eof_at_path_prompt" >:: test_eof_at_path_prompt;
        ]
 
 let () = run_test_tt_main suite

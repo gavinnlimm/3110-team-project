@@ -66,7 +66,7 @@ dune build
 dune test
 ```
 
-`dune test` runs 193 tests in 8 suites. Each suite prints a line like
+`dune test` runs 200 tests in 8 suites. Each suite prints a line like
 `Ran: 30 tests` followed by `OK`.
 
 ## 5. Play

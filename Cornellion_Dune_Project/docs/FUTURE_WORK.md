@@ -9,7 +9,7 @@ point here; keep them in sync when ownership changes.
 | Area | Primary | Backup | Status |
 | --- | --- | --- | --- |
 | Question bank / packs / selection | Gavin (gl568) | Karan | `Pack` used by `Session`; custom packs load from the Question bank menu (MS3); default pack facts checked |
-| Answer matching + game history I/O | Vinson (vc377) | Gavin | Exact/alias matcher + `History` wired; fuzzy matching still open |
+| Answer matching + game history I/O | Vinson (vc377) | Gavin | Fuzzy matcher (`Matcher.find_question_answer`) used by `Session`; `History` saves every game |
 | Crowd rarity scoring + achievements + stats | Colin (czt4) | Vinson | Frequency scoring + `Profile` wired through `Session` / `App` |
 | Game sessions / timed rounds | Karan (km2253) | Ryan | `Session` runs every game; 20-second timed rounds via `Timer` (MS3) |
 | Terminal UI + integration | Ryan (rls494) | Colin | Done — screens + `App.play_with_pack` on Session/History/Timer |
@@ -97,6 +97,8 @@ logic. `App.play_with_pack` starts a `Session` and runs either
 - [x] Main menu, prompt, feedback, results, stats/bank scaffolds.
 - [x] Scriptable `Terminal.io` and OUnit screen + scripted-game tests.
 - [x] Temporary Driver retired; `App` uses `Session` / `Timer` only.
+- [x] Driver-era leftovers removed (`Pack.builtin_prompts` / `prompt_entry`,
+      `Matcher.find_answer`, `Scoring.score` / `placeholder_stats`).
 - [x] Wire real pack / matcher / scoring / session into `App`.
 - [x] Stats screen backed by real history aggregates (not placeholder).
 - [x] Custom bank flow (`Pack.load_file` via Question bank menu).

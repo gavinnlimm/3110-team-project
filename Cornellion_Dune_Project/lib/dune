@@ -1,7 +1,9 @@
 (library
  (name Cornellion_Dune_Project)
  (libraries unix)
- (private_modules default_pack_data))
+ (private_modules default_pack_data)
+ (instrumentation
+  (backend bisect_ppx)))
 
 ; Compile data/default_pack.txt into the library as a string, so the default
 ; pack works no matter which directory the game is run from. Owner: Gavin.

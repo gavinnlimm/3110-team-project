@@ -20,15 +20,6 @@ val edit_distance : string -> string -> int
     Runs in O(mn) time and space, where m and n are the lengths of [s] and [t].
 *)
 
-val find_answer : Pack.prompt_entry -> string -> Pack.answer_entry option
-(** [find_answer prompt typed] returns the unique best matching answer from the
-    legacy [prompt], using exact matching before conservative fuzzy matching.
-
-    Returns [None] if the input is empty, no eligible match exists, or multiple
-    distinct answers are equally good matches.
-
-    Retained for compatibility with the temporary [Driver]. *)
-
 val find_question_answer : Pack.question -> string -> Pack.answer option
 (** [find_question_answer question typed] returns the unique best matching
     answer from [question], using exact matching before conservative fuzzy
