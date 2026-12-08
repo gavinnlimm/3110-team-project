@@ -37,8 +37,9 @@ val run_with_pack : ?history:string -> Terminal.io -> Pack.t -> unit
 
 val play_with_pack : Terminal.io -> seed:int -> Pack.t -> Terminal.game_results
 (** [play_with_pack io ~seed p] plays one game of up to
-    [Session.rounds_per_game] questions from [p], prints the results screen and
-    returns the results. *)
+    [Session.rounds_per_game] questions from [p], prints the results screen,
+    the bear's depth on the slope, and the score breakdown, and returns the
+    results. *)
 
 val play_with_driver :
   Terminal.io ->
