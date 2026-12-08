@@ -33,4 +33,5 @@ val play_with_pack :
   Terminal.game_results
 (** [play_with_pack ?reader io ~seed p] plays one game of up to
     [Session.rounds_per_game] questions from [p] (timed by [Timer.play] when
-    [reader] is given), prints the results screen and returns the results. *)
+    [reader] is given), prints the results screen, the bear's depth on the
+    slope, and the score breakdown, and returns the results. *)
