@@ -14,8 +14,10 @@ steps take you from downloading the code to playing a game.
   `unix` library, which comes with OCaml. There are no other system
   dependencies, data downloads, or external services.
 
-**Tested by:** [NAME], on [OS and version], with OCaml [VERSION], using a fresh
-clone and a fresh OPAM switch, on [DATE].
+**Tested by:** Gavin Lim (gl568), on macOS 26.6.2, with OCaml 5.3.0 and dune
+3.24.2, using a fresh clone and a fresh OPAM switch, on December 7, 2026. Every
+step worked as written: all 200 tests passed and the example in section 6
+matched exactly. No changes were needed.
 
 ## 1. Install OPAM
 
