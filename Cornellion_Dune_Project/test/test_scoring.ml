@@ -390,6 +390,18 @@ let profile_tests =
            match v.note with
            | Some n -> assert_bool "high score" (has_substr n "High score: 100")
            | None -> assert_failure "no note" );
+         (* saving games to history, loading them back, and rebuilding the
+            profile gives the same profile as updating it game by game *)
+         ( "profile rebuilt from saved history" >:: fun _ ->
+           let games =
+             [ game [ legend; rare; deep ]; game [ miss; common ]; game [ deep; deep; deep ] ]
+           in
+           let step_by_step =
+             List.fold_left (fun p g -> fst (Profile.update p g)) Profile.empty games
+           in
+           match History.of_string (History.to_string games) with
+           | Ok loaded -> assert_equal step_by_step (Profile.of_history loaded)
+           | Error e -> assert_failure e );
        ]
 
 (** {1 Slope view} *)
