@@ -1,4 +1,4 @@
-(** OUnit tests for [Scoring] and [Profile].
+(** OUnit tests for [Scoring], [Profile], and [Slope_view].
 
     {2 Ownership}
     - Primary: Colin (czt4)
@@ -220,7 +220,81 @@ let game_tests =
            assert_equal ~printer:Fun.id "None" (b []) );
        ]
 
+(** {1 Scoring the real default pack} *)
+
+(** [rate_question q] scores question [q] from the default pack, the same way
+    [Session] does: name, crowd count, and gem flag for each answer. *)
+let rate_question (q : Pack.question) =
+  rate_prompt
+    (List.map
+       (fun (a : Pack.answer) ->
+         { canonical = a.canonical; count = a.count; gem = a.gem })
+       q.answers)
+
+(** [default_tier id name] is the tier of answer [name] to question [id] in the
+    default pack. *)
+let default_tier id name =
+  match Pack.find (Pack.default ()) id with
+  | None -> failwith ("no question " ^ id)
+  | Some q -> (
+      match score_answer (rate_question q) name with
+      | Some s -> s.tier
+      | None -> failwith ("no answer " ^ name))
+
+let default_pack_tests =
+  "default pack"
+  >::: [
+         (* if the cutoffs stop fitting the pack's counts, some tier goes
+            unused *)
+         ( "every tier is reachable" >:: fun _ ->
+           let tiers =
+             List.concat_map
+               (fun q -> List.map (fun s -> s.tier) (rate_question q))
+               (Pack.questions (Pack.default ()))
+           in
+           List.iter
+             (fun t ->
+               assert_bool
+                 (string_of_tier t ^ " should appear in the default pack")
+                 (List.mem t tiers))
+             all_tiers );
+         (* every count is at least 1, so Ezra only comes from the gem, and
+            each question marks exactly one gem *)
+         ( "one Ezra per question" >:: fun _ ->
+           List.iter
+             (fun (q : Pack.question) ->
+               let ezras =
+                 List.filter (fun s -> s.tier = Legend) (rate_question q)
+               in
+               assert_equal ~msg:q.id ~printer:string_of_int 1
+                 (List.length ezras))
+             (Pack.questions (Pack.default ())) );
+         (* Slope Day 120/300 = 40% is at least 30%, so Tourist; Okenshields
+            62/300 = 20.7% is between 10% and 30%, so Freshman *)
+         ( "obvious answers are cheap" >:: fun _ ->
+           assert_equal ~printer:string_of_tier Common
+             (default_tier "tradition" "Slope Day");
+           assert_equal ~printer:string_of_tier Uncommon
+             (default_tier "dining-hall" "Okenshields") );
+         (* 104West! 10/300 = 3.3% is at least 3%, so Upperclassman; Bard Hall
+            6/306 = 2.0% and Jameson Hall 4/320 = 1.25% are under 3%, so Grad
+            Student *)
+         ( "rare answers pay off" >:: fun _ ->
+           assert_equal ~printer:string_of_tier Rare
+             (default_tier "dining-hall" "104West!");
+           assert_equal ~printer:string_of_tier Deep_cut
+             (default_tier "engineering-quad" "Bard Hall");
+           assert_equal ~printer:string_of_tier Deep_cut
+             (default_tier "north-campus-dorm" "Jameson Hall") );
+         (* Risley Dining Room is 30/300 = 10%, which alone would be Freshman,
+            but the pack marks it as the gem, so it is Ezra *)
+         ( "gem beats its count" >:: fun _ ->
+           assert_equal ~printer:string_of_tier Legend
+             (default_tier "dining-hall" "Risley Dining Room") );
+       ]
+
 (** {1 Profile} *)
+
 
 let profile_tests =
   "profile"
@@ -316,9 +390,96 @@ let profile_tests =
            match v.note with
            | Some n -> assert_bool "high score" (has_substr n "High score: 100")
            | None -> assert_failure "no note" );
+         (* saving games to history, loading them back, and rebuilding the
+            profile gives the same profile as updating it game by game *)
+         ( "profile rebuilt from saved history" >:: fun _ ->
+           let games =
+             [
+               game [ legend; rare; deep ];
+               game [ miss; common ];
+               game [ deep; deep; deep ];
+             ]
+           in
+           let step_by_step =
+             List.fold_left
+               (fun p g -> fst (Profile.update p g))
+               Profile.empty games
+           in
+           match History.of_string (History.to_string games) with
+           | Ok loaded -> assert_equal step_by_step (Profile.of_history loaded)
+           | Error e -> assert_failure e );
+       ]
+
+(** {1 Slope view} *)
+
+let view_tests =
+  "slope view"
+  >::: [
+         (* 8 steps, so rows 0..7: 1500 of 3000 m is 1500 * 7 / 3000 = 3 *)
+         ( "bear row" >:: fun _ ->
+           let row d = Slope_view.bear_row ~depth:d ~max_depth:3000 in
+           assert_equal 0 (row 0);
+           assert_equal 0 (row (-50));
+           assert_equal 3 (row 1500);
+           assert_equal 7 (row 3000);
+           assert_equal 7 (row 9999);
+           assert_equal 0 (Slope_view.bear_row ~depth:100 ~max_depth:0) );
+         (* lines 0 and 1 are the tower, so step 3 is line 5 *)
+         ( "slope picture" >:: fun _ ->
+           let lines =
+             String.split_on_char '\n'
+               (Slope_view.render_slope ~depth:1500 ~max_depth:3000)
+           in
+           assert_equal 11 (List.length lines);
+           assert_bool "bear on step 3"
+             (has_substr (List.nth lines 5) "@(o.o)@  1500 m");
+           assert_bool "only one bear"
+             (List.length (List.filter (fun l -> has_substr l "@(o.o)@") lines)
+             = 1) );
+         (* every popup line ends at column 72 *)
+         ( "popup right edge" >:: fun _ ->
+           let lines =
+             String.split_on_char '\n' (Slope_view.render_popup Profile.Gem_hunter)
+           in
+           assert_equal 5 (List.length lines);
+           List.iter (fun l -> assert_equal 72 (String.length l)) lines;
+           assert_bool "name" (has_substr (List.nth lines 2) "Gem Hunter") );
+         (* a box wider than [width] starts at column 0 *)
+         ( "popup too wide" >:: fun _ ->
+           let s = Slope_view.render_popup ~width:10 Profile.Gem_hunter in
+           assert_equal '+' s.[0] );
+         (* Common, miss, Rare, Legend: one each, 170 points, 1700 m, average
+            170 / 4 = 42.5 so Freshman, best answer the Legend *)
+         ( "breakdown" >:: fun _ ->
+           let s =
+             Slope_view.render_breakdown (game [ common; miss; rare; legend ])
+           in
+           assert_bool "ezra" (has_substr s "Ezra:          1");
+           assert_bool "misses" (has_substr s "Misses:        1");
+           assert_bool "totals"
+             (has_substr s "Total score: 170   Depth: 1700 m   Rating: Freshman");
+           assert_bool "best" (has_substr s "Best answer: Answer (Ezra, 100 pts)")
+         );
+         ( "breakdown all misses" >:: fun _ ->
+           let s = Slope_view.render_breakdown (game [ miss; miss ]) in
+           assert_bool "none" (has_substr s "Best answer: none accepted") );
+         (* unlocked achievements are checked, the rest are not *)
+         ( "profile checklist" >:: fun _ ->
+           let p, _ = Profile.update Profile.empty (game [ common ]) in
+           let s = Slope_view.render_profile p in
+           assert_bool "first descent" (has_substr s "[x] First Descent");
+           assert_bool "veteran" (has_substr s "[ ] Veteran");
+           assert_bool "count" (has_substr s "Achievements (2 of 7)") );
        ]
 
 let () =
   run_test_tt_main
-    ("scoring and profile"
-    >::: [ boundary_tests; scoring_tests; game_tests; profile_tests ])
+    ("scoring, profile, slope view"
+    >::: [
+           boundary_tests;
+           scoring_tests;
+           game_tests;
+           default_pack_tests;
+           profile_tests;
+           view_tests;
+         ])
